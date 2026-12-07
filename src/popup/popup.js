@@ -25,6 +25,27 @@ async function initToggles() {
   });
 }
 
+/* «На сайтах, куди веде портал»: потрібен необов’язковий доступ до всіх сайтів (запитуємо лише за згодою). */
+async function initFollowLinks() {
+  const input = $('#follow-links');
+  if (!input || !browser.permissions) { if (input) input.closest('label').hidden = true; return; }
+  const ALL = { origins: ['<all_urls>'] };
+  const { followLinks } = await browser.storage.local.get('followLinks');
+  input.checked = followLinks !== false && (await browser.permissions.contains(ALL));
+  input.addEventListener('change', async () => {
+    if (input.checked) {
+      let ok = false;
+      try { ok = await browser.permissions.request(ALL); } catch (_) {}
+      input.checked = ok;
+      await browser.storage.local.set({ followLinks: ok });
+    } else {
+      await browser.storage.local.set({ followLinks: false });
+      try { await browser.permissions.remove(ALL); } catch (_) {}
+    }
+    input.setAttribute('aria-checked', String(input.checked));
+  });
+}
+
 /* Миттєве застосування в активній вкладці (storage.onChanged теж оновить решту вкладок). */
 async function notifyActiveTab(key, value) {
   try {
@@ -199,6 +220,7 @@ async function loadDeadlines() {
 
 (async () => {
   await initToggles();
+  await initFollowLinks();
   initLogin();
   $('#refresh').addEventListener('click', loadDeadlines);
   if (await ensurePermission()) loadDeadlines();

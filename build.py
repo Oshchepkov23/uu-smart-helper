@@ -51,8 +51,8 @@ def main() -> None:
     firefox = json.loads(json.dumps(base))
     firefox["background"] = {"scripts": base["background"]["scripts"]}
     firefox["browser_specific_settings"] = {
-        "gecko": {"id": GECKO_ID, "strict_min_version": "121.0"},
-        "gecko_android": {"strict_min_version": "121.0"},
+        "gecko": {"id": GECKO_ID, "strict_min_version": "128.0"},
+        "gecko_android": {"strict_min_version": "128.0"},
     }
     pack(DIST / "uu-smart-helper-firefox.xpi", firefox)
 

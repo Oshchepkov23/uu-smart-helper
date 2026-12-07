@@ -2,14 +2,18 @@
   "manifest_version": 3,
   "name": "UU Smart Helper — Портал Університету Україна",
   "short_name": "UU Helper",
-  "version": "1.0.0",
-  "description": "Зручний інтерфейс vo.uu.edu.ua для ПК і смартфонів: темна тема, закріплення курсів, захист тестів та дедлайни.",
+  "version": "1.1.0",
+  "description": "Зручний інтерфейс vo.uu.edu.ua для ПК і смартфонів: темна тема, закріплення курсів, захист тестів, дедлайни; темна тема й озвучування також на сайтах університету та на сторінках, куди веде портал.",
   "permissions": [
+    "alarms",
+    "scripting",
     "storage",
-    "alarms"
+    "webNavigation"
   ],
   "host_permissions": [
-    "https://vo.uu.edu.ua/*"
+    "https://vo.uu.edu.ua/*",
+    "https://uu.edu.ua/*",
+    "https://*.uu.edu.ua/*"
   ],
   "background": {
     "service_worker": "background/service-worker.js",
@@ -64,6 +68,26 @@
         "content/content.css"
       ],
       "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://uu.edu.ua/*",
+        "https://*.uu.edu.ua/*"
+      ],
+      "exclude_matches": [
+        "https://vo.uu.edu.ua/*"
+      ],
+      "js": [
+        "shared/api.js",
+        "companion/companion.js"
+      ],
+      "css": [
+        "companion/companion.css"
+      ],
+      "run_at": "document_end"
     }
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
   ]
 }

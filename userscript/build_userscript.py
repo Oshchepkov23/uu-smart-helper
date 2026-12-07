@@ -11,6 +11,8 @@ out=f'''// ==UserScript==
 // @version      {ver}
 // @description  Портал vo.uu.edu.ua: темна тема, автовхід, захист тестів, дедлайни, обрані курси, озвучування. Для Safari на iPad (Userscripts) та інших браузерів.
 // @match        https://vo.uu.edu.ua/*
+// @match        https://uu.edu.ua/*
+// @match        https://*.uu.edu.ua/*
 // @run-at       document-start
 // @inject-into  content
 // @noframes
@@ -22,9 +24,20 @@ out=f'''// ==UserScript==
 
 (function () {{
 'use strict';
-if (location.hostname !== 'vo.uu.edu.ua' || window.__uuHelperLoaded) return;
+if (window.__uuHelperLoaded) return;
 window.__uuHelperLoaded = true;
 {rd(US/'shim.js')}
+
+/* ---------- Поза порталом (інші сайти університету або сторінка, куди перейшли з порталу):
+   лише «Супутник» — темна тема, озвучування, кнопка «Портал». На iPad: торкніться закладки UU ще раз. ---------- */
+if (location.hostname !== 'vo.uu.edu.ua') {{
+  const cst = document.createElement('style');
+  cst.textContent = {json.dumps(rd(SRC/'companion/companion.css'), ensure_ascii=False)};
+  if (document.documentElement) (document.head || document.documentElement).appendChild(cst);
+  else document.addEventListener('DOMContentLoaded', () => document.head.appendChild(cst), {{ once: true }});
+{rd(SRC/'companion/companion.js')}
+  return;
+}}
 
 /* ---------- Стилі ---------- */
 (function addCss() {{

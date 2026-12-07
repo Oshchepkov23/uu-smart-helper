@@ -1,0 +1,24 @@
+/* Темна тема «Супутника» для будь-якого сайту: інверсія кольорів зі збереженням фото й відео */
+html.uu-c-dark {
+  filter: invert(0.9) hue-rotate(180deg) !important;
+  background: #fff !important;
+}
+html.uu-c-dark img,
+html.uu-c-dark picture,
+html.uu-c-dark video,
+html.uu-c-dark canvas,
+html.uu-c-dark iframe,
+html.uu-c-dark embed,
+html.uu-c-dark object,
+html.uu-c-dark [style*="background-image"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+/* вкладені картинки всередині вже «повернутого» блоку не повертаємо вдруге */
+html.uu-c-dark [style*="background-image"] img,
+html.uu-c-dark picture img {
+  filter: none !important;
+}
+/* Старі браузери без popover: панель усередині інвертованої сторінки — повертаємо їй кольори */
+html.uu-c-dark #uu-companion:not(:popover-open) {
+  filter: invert(1) hue-rotate(180deg) !important;
+}

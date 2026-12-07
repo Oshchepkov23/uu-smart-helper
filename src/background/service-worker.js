@@ -206,3 +206,68 @@ api.alarms.onAlarm.addListener(async (alarm) => {
   if (keepAlive === false) return;
   await touchSession();
 });
+
+/* =================== «Супутник»: сайти, куди веде портал =================== */
+/*
+ * Вкладка вважається «пов’язаною з порталом», якщо на неї перейшли з порталу (клік, перенаправлення,
+ * нова вкладка з посилання). Зв’язок зберігається при подальших кліках, а коли адресу набрано вручну
+ * чи відкрито закладку — зникає. У такі вкладки вставляємо companion.js (темна тема + озвучування).
+ * Потрібен дозвіл «На сайтах, куди веде портал» (необов’язковий доступ <all_urls> з меню розширення).
+ */
+const UU_HOST = /(^|\.)uu\.edu\.ua$/;
+const MANUAL = new Set(['typed', 'auto_bookmark', 'generated', 'keyword', 'keyword_generated', 'start_page', 'reload_from_typed']);
+const sess = api.storage.session || api.storage.local;
+
+const hostOf = (url) => { try { return new URL(url).hostname; } catch (_) { return ''; } };
+const isPortal = (url) => UU_HOST.test(hostOf(url));
+const isWeb = (url) => /^https?:/.test(url || '');
+
+async function linked() {
+  const { uuLinkedTabs } = await sess.get('uuLinkedTabs');
+  return uuLinkedTabs || {};
+}
+async function setLinked(tabId, on) {
+  const map = await linked();
+  if (on) map[tabId] = 1; else delete map[tabId];
+  await sess.set({ uuLinkedTabs: map });
+}
+
+async function followEnabled() {
+  const { followLinks } = await api.storage.local.get('followLinks');
+  if (followLinks === false) return false;
+  try { return await api.permissions.contains({ origins: ['<all_urls>'] }); } catch (_) { return false; }
+}
+
+async function injectCompanion(tabId) {
+  try {
+    await api.scripting.insertCSS({ target: { tabId }, files: ['companion/companion.css'] });
+    await api.scripting.executeScript({ target: { tabId }, files: ['shared/api.js', 'companion/companion.js'] });
+  } catch (_) { /* сторінка браузера, магазин розширень, PDF-переглядач тощо — туди вставляти не можна */ }
+}
+
+if (api.webNavigation) {
+  // Нова вкладка/вікно, відкрите посиланням з порталу або з уже пов’язаної вкладки
+  api.webNavigation.onCreatedNavigationTarget.addListener(async ({ sourceTabId, tabId }) => {
+    const map = await linked();
+    let fromPortal = !!map[sourceTabId];
+    if (!fromPortal) {
+      try { fromPortal = isPortal((await api.tabs.get(sourceTabId)).url); } catch (_) {}
+    }
+    if (fromPortal) await setLinked(tabId, true);
+  });
+
+  // Перехід у тій самій вкладці
+  api.webNavigation.onCommitted.addListener(async ({ tabId, frameId, url, transitionType }) => {
+    if (frameId !== 0 || !isWeb(url)) return;
+    if (isPortal(url)) return setLinked(tabId, true);          // будь-яка сторінка університету
+    if (MANUAL.has(transitionType)) return setLinked(tabId, false); // адресу набрано вручну — це вже не «з порталу»
+  });
+
+  api.webNavigation.onDOMContentLoaded.addListener(async ({ tabId, frameId, url }) => {
+    if (frameId !== 0 || !isWeb(url) || isPortal(url)) return; // на *.uu.edu.ua працюють content scripts
+    if (!(await linked())[tabId]) return;
+    if (await followEnabled()) await injectCompanion(tabId);
+  });
+
+  api.tabs.onRemoved.addListener((tabId) => setLinked(tabId, false));
+}
