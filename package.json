@@ -1,0 +1,12 @@
+{
+  "name": "uu-smart-helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Браузерне розширення для vo.uu.edu.ua",
+  "scripts": {
+    "build": "python build.py"
+  },
+  "devDependencies": {
+    "webextension-polyfill": "^0.12.0"
+  }
+}

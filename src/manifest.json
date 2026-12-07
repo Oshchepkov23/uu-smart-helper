@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "UU Smart Helper — Портал Університету Україна",
+  "short_name": "UU Helper",
+  "version": "1.0.0",
+  "description": "Зручний інтерфейс vo.uu.edu.ua для ПК і смартфонів: темна тема, закріплення курсів, захист тестів та дедлайни.",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://vo.uu.edu.ua/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "scripts": [
+      "background/service-worker.js"
+    ]
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "UU Smart Helper",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vo.uu.edu.ua/*"
+      ],
+      "js": [
+        "shared/api.js",
+        "content/early.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://vo.uu.edu.ua/*"
+      ],
+      "js": [
+        "shared/deadlines.js",
+        "content/utils.js",
+        "content/cleaner.js",
+        "content/courses.js",
+        "content/quiz-guard.js",
+        "content/tts.js",
+        "content/session.js",
+        "content/autologin.js",
+        "content/live.js",
+        "content/index.js"
+      ],
+      "css": [
+        "content/content.css"
+      ],
+      "run_at": "document_end"
+    }
+  ]
+}

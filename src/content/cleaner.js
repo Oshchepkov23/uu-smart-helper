@@ -1,0 +1,119 @@
+/* Модуль 2. «Чистий портал», темна тема, мобільна адаптація. */
+(() => {
+  const UUH = window.UUH;
+  const root = document.documentElement;
+  const OLD_YEARS = /\b20(1[4-9]|20)\b/;
+  const NEW_YEARS = /\b20(2[1-9]|3\d)\b/;
+  const SIDE_REGIONS = '#block-region-side-pre, #block-region-side-post, [data-region="blocks-column"]';
+  const ONLINE_TITLES = ['зараз на сайті', 'сейчас на сайте', 'online users'];
+
+  function markClutter() {
+    // Блок «Зараз на сайті»
+    document.querySelectorAll('.block_online_users').forEach((b) => b.classList.add('uu-clutter'));
+    document.querySelectorAll('.block').forEach((block) => {
+      const title = block.querySelector('.card-title, .header .title h2, .header h2, h5, h2, h3, .title');
+      const text = UUH.normalize(title?.textContent);
+      if (text && ONLINE_TITLES.some((t) => text.includes(t))) block.classList.add('uu-clutter');
+    });
+
+    // Застарілі банери/інструкції 2014–2020 — лише на головній
+    if (UUH.isFrontPage()) {
+      document.querySelectorAll('#region-main .mod_label, #region-main .activity.label, #region-main .modtype_label, #region-main li.label').forEach((label) => {
+        const text = label.textContent || '';
+        if (OLD_YEARS.test(text) && !NEW_YEARS.test(text)) label.classList.add('uu-clutter');
+      });
+    }
+  }
+
+  function applyClean(enabled) {
+    root.classList.toggle('uu-clean-mode', enabled);
+    const btn = document.querySelector('.uu-clean-toggle');
+    if (btn) {
+      btn.replaceChildren(
+        UUH.svgIcon(enabled ? UUH.ICONS.eye : UUH.ICONS.eyeOff, 16),
+        UUH.el('span', { text: enabled ? 'Показати всі блоки' : 'Сховати зайве' })
+      );
+      btn.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+
+  function addHeaderToggle() {
+    if (document.querySelector('.uu-clean-toggle')) return;
+    if (document.querySelector('form#login input[name="password"]')) return; // на сторінці входу не потрібна
+    const btn = UUH.el('button', {
+      type: 'button',
+      class: 'uu-clean-toggle',
+      title: 'UU Helper: режим «Чистий портал»',
+      onclick: async () => {
+        const { cleanMode } = await browser.storage.local.get('cleanMode');
+        await browser.storage.local.set({ cleanMode: cleanMode === false });
+      }
+    });
+    // Moodle 3.8 + Adaptable: верхня смуга #above-header з меню користувача; далі — Moodle 4.x і загальні варіанти
+    const userMenu = document.querySelector(
+      '#above-header .usermenu, #above-header .dropdown.usermenu, .usermenu-container, #usernavigation, .navbar .usermenu'
+    );
+    const host =
+      document.querySelector('#usernavigation') ||
+      document.querySelector('.navbar-nav.ml-auto, .navbar-nav.ms-auto') ||
+      document.querySelector('#above-header .navbar-nav, #main-navbar, header .navbar, nav.navbar, #header');
+    if (userMenu && userMenu.parentElement && userMenu.id !== 'usernavigation') userMenu.before(btn);
+    else if (host) host.prepend(btn);
+    else {
+      btn.classList.add('uu-clean-toggle--floating');
+      document.body.append(btn);
+    }
+  }
+
+  function applyDark(enabled) {
+    root.classList.toggle('uu-dark-mode', enabled);
+    try { localStorage.setItem('uu_dark_hint', enabled ? '1' : '0'); } catch (_) {}
+  }
+
+  /* Обгортка таблиць для горизонтального скролу (на всіх екранах — шкоди немає). */
+  function wrapTables() {
+    document.querySelectorAll('table.generaltable, table.user-grade, table.flexible, table.quizattemptsummary').forEach((table) => {
+      if (table.parentElement?.classList.contains('uu-table-scroll')) return;
+      const wrap = UUH.el('div', { class: 'uu-table-scroll' });
+      table.before(wrap);
+      wrap.append(table);
+    });
+  }
+
+  /* Мобільний режим: бічні колонки блоків ховаються, лишається кнопка виклику. */
+  function setupMobileBlocks() {
+    if (document.querySelector('.uu-blocks-fab')) return;
+    const regions = document.querySelectorAll(SIDE_REGIONS);
+    if (!regions.length) return;
+    const fab = UUH.el('button', {
+      type: 'button',
+      class: 'uu-blocks-fab',
+      title: 'Показати / сховати бічні блоки',
+      'aria-label': 'Показати або сховати бічні блоки',
+      onclick: () => {
+        const open = root.classList.toggle('uu-blocks-open');
+        fab.setAttribute('aria-expanded', String(open));
+      }
+    }, [UUH.svgIcon(UUH.ICONS.panel, 22)]);
+    fab.setAttribute('aria-expanded', 'false');
+    document.body.append(fab);
+  }
+
+  UUH.initCleaner = async () => {
+    const { cleanMode, darkMode } = await browser.storage.local.get(['cleanMode', 'darkMode']);
+    markClutter();
+    addHeaderToggle();
+    applyClean(cleanMode !== false);
+    applyDark(darkMode !== false);
+    wrapTables();
+    setupMobileBlocks();
+
+    UUH.observe(() => {
+      markClutter();
+      wrapTables();
+    }, 400);
+  };
+
+  UUH.applyClean = applyClean;
+  UUH.applyDark = applyDark;
+})();

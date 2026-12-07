@@ -1,0 +1,471 @@
+/* ============ UU Smart Helper — стилі content scripts ============ */
+:root {
+  --uu-accent: #1565c0;
+  --uu-accent-soft: #e8f1fd;
+  --uu-border: #cfe0f5;
+  --uu-card: #ffffff;
+  --uu-text: #1f2937;
+  --uu-muted: #6b7280;
+  --uu-star: #f59e0b;
+  --uu-danger: #d32f2f;
+  --uu-ok: #0f9d58;
+  --uu-radius: 10px;
+}
+html.uu-dark-mode {
+  --uu-accent: #64b5f6;
+  --uu-accent-soft: #1e1e1e;
+  --uu-border: #333;
+  --uu-card: #1e1e1e;
+  --uu-text: #e4e6eb;
+  --uu-muted: #9aa0a6;
+}
+
+/* ---------- «Чистий портал» ---------- */
+html.uu-clean-mode .uu-clutter { display: none !important; }
+
+.uu-clean-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--uu-border);
+  border-radius: 999px;
+  background: var(--uu-card);
+  color: var(--uu-text);
+  font: 600 13px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.uu-clean-toggle:hover { border-color: var(--uu-accent); }
+.uu-clean-toggle--floating { position: fixed; left: 12px; bottom: 12px; z-index: 9998; }
+
+/* ---------- Закріплені курси ---------- */
+.uu-pinned-widget {
+  background: var(--uu-accent-soft);
+  border: 1px solid var(--uu-border);
+  border-radius: var(--uu-radius);
+  padding: 14px;
+  margin-bottom: 18px;
+  color: var(--uu-text);
+}
+.uu-pinned-widget h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
+.uu-pinned-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.uu-pinned-card {
+  display: flex;
+  align-items: stretch;
+  background: var(--uu-card);
+  border: 1px solid var(--uu-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.uu-pinned-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-weight: 600;
+  text-decoration: none !important;
+  color: var(--uu-accent) !important;
+}
+.uu-pinned-link:hover { background: rgba(100, 150, 255, 0.08); }
+.uu-pinned-remove {
+  min-width: 44px;
+  border: none;
+  border-left: 1px solid var(--uu-border);
+  background: transparent;
+  color: var(--uu-muted);
+  font-size: 20px;
+  cursor: pointer;
+}
+.uu-pinned-remove:hover { color: var(--uu-danger); }
+
+.uu-star-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  color: #999;
+  padding: 0 6px;
+  vertical-align: middle;
+}
+.uu-star-btn:hover { color: var(--uu-star); }
+.uu-star-btn.active { color: var(--uu-star); }
+
+/* ---------- Пошук по категоріях ---------- */
+.uu-cat-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0 12px;
+  border: 2px solid var(--uu-border);
+  border-radius: var(--uu-radius);
+  background: var(--uu-card);
+  color: var(--uu-muted);
+}
+.uu-cat-search:focus-within { border-color: var(--uu-accent); }
+.uu-cat-search__input {
+  flex: 1;
+  min-height: 44px;
+  border: none !important;
+  outline: none;
+  background: transparent !important;
+  color: var(--uu-text) !important;
+  font-size: 16px; /* 16px — щоб iOS не масштабував сторінку при фокусі */
+  box-shadow: none !important;
+}
+.uu-cat-search__count { font-size: 13px; white-space: nowrap; }
+.course_category_tree .uu-hidden { display: none !important; }
+.course_category_tree .uu-match > .info { background: rgba(245, 158, 11, 0.18); border-radius: 4px; }
+.course_category_tree.uu-searching .category:not(.uu-hidden) > .content { display: block !important; }
+
+/* ---------- Toast ---------- */
+.uu-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  max-width: min(420px, calc(100vw - 40px));
+  background: var(--uu-ok);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font: 500 15px/1.35 system-ui, sans-serif;
+  z-index: 99999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: opacity 0.3s, transform 0.3s;
+}
+.uu-toast--warn { background: #e65100; }
+.uu-toast--hide { opacity: 0; transform: translateY(8px); }
+
+/* ---------- Плаваючий таймер тесту ---------- */
+.uu-quiz-timer {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #1565c0;
+  color: #fff;
+  font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.uu-quiz-timer[hidden] { display: none; }
+.uu-quiz-timer--danger {
+  background: var(--uu-danger);
+  animation: uu-pulse 1s ease-in-out infinite;
+}
+@keyframes uu-pulse { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .uu-quiz-timer--danger { animation: none; } }
+
+/* ---------- Озвучування ---------- */
+.uu-tts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--uu-border);
+  border-radius: var(--uu-radius);
+  background: var(--uu-accent-soft);
+  color: var(--uu-text);
+}
+.uu-tts__title { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; margin-right: 4px; }
+.uu-tts__btn,
+.uu-tts__rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--uu-border);
+  border-radius: 8px;
+  background: var(--uu-card);
+  color: var(--uu-text);
+  font-size: 15px;
+  cursor: pointer;
+}
+.uu-tts__btn:disabled { opacity: 0.45; cursor: default; }
+.uu-tts__status { font-size: 13px; color: var(--uu-muted); }
+
+/* ---------- Таблиці ---------- */
+.uu-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Кнопка бічних блоків (мобільні) ---------- */
+.uu-blocks-fab { display: none; }
+
+/* ================= Темна тема ================= */
+html.uu-dark-mode,
+html.uu-dark-mode body,
+html.uu-dark-mode #page,
+html.uu-dark-mode #page-wrapper,
+html.uu-dark-mode #page-content,
+html.uu-dark-mode #page-wrapper #page,
+html.uu-dark-mode .container.outercont,
+html.uu-dark-mode #page-site-index #page,
+html.uu-dark-mode #region-main,
+html.uu-dark-mode #region-main-box,
+html.uu-dark-mode #maincontainer,
+html.uu-dark-mode #page-footer,
+html.uu-dark-mode .pagelayout-standard,
+html.uu-dark-mode #topcourseimage {
+  background-color: #121212 !important;
+  color: #e4e6eb !important;
+}
+html.uu-dark-mode .card,
+html.uu-dark-mode .block,
+html.uu-dark-mode .block .header,
+html.uu-dark-mode .block .content,
+html.uu-dark-mode .bcmid,
+html.uu-dark-mode #frnt-footer,
+html.uu-dark-mode .course-content ul.topics li.section,
+html.uu-dark-mode .course-content ul.weeks li.section,
+html.uu-dark-mode #page-site-index #region-main .box,
+html.uu-dark-mode .que .history,
+html.uu-dark-mode .editor_atto,
+html.uu-dark-mode .editor_atto_toolbar,
+html.uu-dark-mode .qn_buttons .qnbutton,
+html.uu-dark-mode .path-mod-quiz #mod_quiz_navblock,
+html.uu-dark-mode .nav-tabs,
+html.uu-dark-mode .nav-tabs .nav-link.active,
+html.uu-dark-mode .course-content .section,
+html.uu-dark-mode .coursebox,
+html.uu-dark-mode .dashboard-card,
+html.uu-dark-mode .course-info-container,
+html.uu-dark-mode .activity-item,
+html.uu-dark-mode .que .formulation,
+html.uu-dark-mode .que .info,
+html.uu-dark-mode .que .outcome,
+html.uu-dark-mode .que .comment,
+html.uu-dark-mode .modal-content,
+html.uu-dark-mode .dropdown-menu,
+html.uu-dark-mode .popover,
+html.uu-dark-mode .list-group-item,
+html.uu-dark-mode .drawer,
+html.uu-dark-mode #nav-drawer,
+html.uu-dark-mode .breadcrumb,
+html.uu-dark-mode .course_category_tree .category > .info,
+html.uu-dark-mode .uu-pinned-widget,
+html.uu-dark-mode .uu-pinned-card {
+  background-color: #1e1e1e !important;
+  color: #e4e6eb !important;
+  border-color: #333 !important;
+}
+html.uu-dark-mode header,
+html.uu-dark-mode #adaptable-page-header-wrapper,
+html.uu-dark-mode #above-header,
+html.uu-dark-mode #main-navbar,
+html.uu-dark-mode #page-second-header,
+html.uu-dark-mode #page-navbar,
+html.uu-dark-mode .navbar,
+html.uu-dark-mode #header,
+html.uu-dark-mode #main-navbar,
+html.uu-dark-mode .secondary-navigation,
+html.uu-dark-mode #page-header,
+html.uu-dark-mode .page-header-headings {
+  background-color: #181818 !important;
+  color: #e4e6eb !important;
+  border-color: #333 !important;
+}
+html.uu-dark-mode h1, html.uu-dark-mode h2, html.uu-dark-mode h3,
+html.uu-dark-mode h4, html.uu-dark-mode h5, html.uu-dark-mode h6,
+html.uu-dark-mode p, html.uu-dark-mode li, html.uu-dark-mode label,
+html.uu-dark-mode td, html.uu-dark-mode th, html.uu-dark-mode dt, html.uu-dark-mode dd,
+html.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text {
+  color: #e4e6eb !important;
+}
+html.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text { color: #9aa0a6 !important; }
+html.uu-dark-mode a,
+html.uu-dark-mode a:visited,
+html.uu-dark-mode .btn-link { color: #64b5f6 !important; }
+html.uu-dark-mode table,
+html.uu-dark-mode .table,
+html.uu-dark-mode .generaltable,
+html.uu-dark-mode .generaltable th,
+html.uu-dark-mode .generaltable td,
+html.uu-dark-mode .user-grade td,
+html.uu-dark-mode .user-grade th {
+  background-color: #1a1a1a !important;
+  color: #e4e6eb !important;
+  border-color: #333 !important;
+}
+html.uu-dark-mode .generaltable tbody tr:nth-of-type(odd) td { background-color: #202020 !important; }
+html.uu-dark-mode input:not([type="radio"]):not([type="checkbox"]):not([type="submit"]):not([type="button"]),
+html.uu-dark-mode textarea,
+html.uu-dark-mode select,
+html.uu-dark-mode .form-control,
+html.uu-dark-mode .custom-select,
+html.uu-dark-mode .form-select,
+html.uu-dark-mode .editor_atto_content {
+  background-color: #2a2a2a !important;
+  color: #e4e6eb !important;
+  border-color: #444 !important;
+}
+html.uu-dark-mode .btn-secondary,
+html.uu-dark-mode .btn-outline-secondary {
+  background-color: #2a2a2a !important;
+  color: #e4e6eb !important;
+  border-color: #444 !important;
+}
+html.uu-dark-mode .alert { background-color: #24303d !important; color: #e4e6eb !important; border-color: #345 !important; }
+html.uu-dark-mode hr { border-color: #333 !important; }
+/* Зображення, відео, плеєри та формули — без змін кольорів */
+html.uu-dark-mode img,
+html.uu-dark-mode video,
+html.uu-dark-mode iframe,
+html.uu-dark-mode .mediaplugin,
+html.uu-dark-mode .MathJax,
+html.uu-dark-mode svg image { filter: none !important; }
+html.uu-dark-mode ::selection { background: #2f5d8a; color: #fff; }
+
+/* ================= Смартфони та планшети ================= */
+@media (max-width: 768px) {
+  .uu-star-btn { padding: 8px 10px; font-size: 22px; }
+  .uu-pinned-grid { grid-template-columns: 1fr; }
+  .uu-clean-toggle span { display: none; } /* лише іконка в тісній шапці */
+  .uu-clean-toggle { min-width: 40px; min-height: 40px; justify-content: center; padding: 4px; }
+
+  /* Бічні панелі блоків приховані, поки не натиснуто кнопку */
+  html:not(.uu-blocks-open) #block-region-side-pre,
+  html:not(.uu-blocks-open) #block-region-side-post,
+  html:not(.uu-blocks-open) [data-region="blocks-column"] { display: none !important; }
+  html.uu-blocks-open #block-region-side-pre,
+  html.uu-blocks-open #block-region-side-post,
+  html.uu-blocks-open [data-region="blocks-column"] { display: block !important; width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
+  /* Adaptable: основна колонка займає всю ширину, коли блоки сховані */
+  html:not(.uu-blocks-open) #region-main.span9,
+  html:not(.uu-blocks-open) #region-main[class*="col-"] { flex: 0 0 100% !important; max-width: 100% !important; width: 100% !important; }
+  .uu-clean-toggle--floating { bottom: 76px; }
+
+  .uu-blocks-fab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    background: var(--uu-accent);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    z-index: 9998;
+  }
+  .uu-toast { right: 12px; left: 12px; bottom: 76px; max-width: none; }
+  .uu-quiz-timer { top: 8px; right: 8px; font-size: 16px; padding: 6px 12px; }
+  .uu-tts { gap: 6px; }
+  .uu-tts__btn span { display: none; }
+  .uu-tts__btn { padding: 0 12px; }
+
+  /* Питання тесту: інфо-блок над питанням, а не збоку — тексту більше місця */
+  .que { flex-direction: column; }
+  .que .info { float: none !important; width: auto !important; margin: 0 0 8px !important; }
+  .que .content { margin-left: 0 !important; }
+
+  #region-main table.generaltable td,
+  #region-main table.generaltable th { white-space: nowrap; }
+}
+
+html.uu-dark-mode .uu-cat-search__input { background: transparent !important; border: none !important; }
+
+/* Темна тема: світлі вставки викладачів, банери, таймер тесту, коробки Moodle */
+html.uu-dark-mode #quiz-timer,
+html.uu-dark-mode .mod_label,
+html.uu-dark-mode .activity.label .contentwithoutlink,
+html.uu-dark-mode .box,
+html.uu-dark-mode .generalbox,
+html.uu-dark-mode .bg-white,
+html.uu-dark-mode .bg-light,
+html.uu-dark-mode .well,
+html.uu-dark-mode .quizinfo,
+html.uu-dark-mode .submissionstatustable,
+html.uu-dark-mode .card-footer,
+html.uu-dark-mode .card-header {
+  background-color: #1e1e1e !important;
+  color: #e4e6eb !important;
+  border-color: #3a3a3a !important;
+}
+/* Вбудовані кольори з HTML викладача (світлі фони, темний текст) */
+html.uu-dark-mode #region-main [style*="background"]:not(img):not(video):not(.uu-quiz-timer) {
+  background-color: #1e1e1e !important;
+  background-image: none !important;
+}
+html.uu-dark-mode #region-main [style*="color"]:not(img):not(video),
+html.uu-dark-mode #region-main font[color] {
+  color: #e4e6eb !important;
+}
+html.uu-dark-mode .que .formulation { background-color: #17262d !important; border-color: #2c4a55 !important; }
+html.uu-dark-mode input[type="radio"],
+html.uu-dark-mode input[type="checkbox"] { accent-color: #64b5f6; }
+html.uu-dark-mode .uu-table-scroll { scrollbar-color: #555 #1a1a1a; }
+html.uu-dark-mode { scrollbar-color: #555 #121212; }
+html.uu-dark-mode #region-main,
+html.uu-dark-mode #page-header,
+html.uu-dark-mode #page-wrapper { border-color: #333 !important; }
+
+/* ---------- Автовхід ---------- */
+.uu-login-overlay {
+  position: fixed; inset: 0; z-index: 100000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 18, 30, 0.82);
+}
+.uu-login-overlay__card {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 28px 36px; border-radius: 16px; background: #1e1e1e; color: #e4e6eb;
+  font: 600 20px/1.4 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+}
+.uu-login-overlay__card p { margin: 0; }
+.uu-login-overlay__spin {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 5px solid #333; border-top-color: #64b5f6; animation: uu-spin .8s linear infinite;
+}
+@keyframes uu-spin { to { transform: rotate(360deg); } }
+
+.uu-save-login {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100000;
+  width: min(520px, calc(100vw - 24px)); padding: 18px 20px; border-radius: 14px;
+  background: #1e2a3a; color: #e4e6eb; border: 2px solid #64b5f6;
+  font: 16px/1.45 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.45);
+}
+.uu-save-login__title { margin: 0 0 6px; font-size: 19px; font-weight: 700; }
+.uu-save-login__text { margin: 0 0 14px; color: #b9c7da; }
+.uu-save-login__row { display: flex; gap: 10px; }
+.uu-save-login__row button {
+  min-height: 48px; padding: 0 18px; border-radius: 10px; border: none; cursor: pointer;
+  font: 700 16px/1 system-ui, sans-serif;
+}
+.uu-save-login__yes { flex: 1; background: #64b5f6; color: #0d1b2a; }
+.uu-save-login__no { background: #2e3b4d; color: #e4e6eb; }
+
+/* Темна тема: сторінка входу (Moodle 3.8 / Adaptable / 4.x) */
+html.uu-dark-mode .loginbox,
+html.uu-dark-mode .loginpanel,
+html.uu-dark-mode .login-container,
+html.uu-dark-mode .login-wrapper,
+html.uu-dark-mode .login,
+html.uu-dark-mode .signuppanel,
+html.uu-dark-mode #page-login-index .card,
+html.uu-dark-mode #page-login-index .card-body {
+  background-color: #1e1e1e !important;
+  color: #e4e6eb !important;
+  border-color: #333 !important;
+}

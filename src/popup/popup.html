@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UU Smart Helper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="" width="32" height="32">
+    <div>
+      <h1>UU Smart Helper</h1>
+      <p class="sub">Портал vo.uu.edu.ua</p>
+    </div>
+  </header>
+
+  <section id="perm-banner" class="banner" hidden>
+    <p>Розширенню потрібен доступ до vo.uu.edu.ua, щоб показувати дедлайни й підтримувати сесію.</p>
+    <button id="perm-btn" class="btn btn--primary" type="button">Надати доступ</button>
+  </section>
+
+  <section class="card" aria-labelledby="settings-title">
+    <h2 id="settings-title">Налаштування</h2>
+    <label class="switch">
+      <span class="switch__text">
+        <span class="switch__title">Темна тема</span>
+        <span class="switch__hint">Темний фон для порталу</span>
+      </span>
+      <input type="checkbox" data-key="darkMode" role="switch">
+      <span class="switch__track" aria-hidden="true"></span>
+    </label>
+    <label class="switch">
+      <span class="switch__text">
+        <span class="switch__title">Чистий портал</span>
+        <span class="switch__hint">Ховає «Зараз на сайті» та старі банери</span>
+      </span>
+      <input type="checkbox" data-key="cleanMode" role="switch">
+      <span class="switch__track" aria-hidden="true"></span>
+    </label>
+    <label class="switch">
+      <span class="switch__text">
+        <span class="switch__title">Захист сесії</span>
+        <span class="switch__hint">Не дає порталу «викинути» під час роботи</span>
+      </span>
+      <input type="checkbox" data-key="keepAlive" role="switch">
+      <span class="switch__track" aria-hidden="true"></span>
+    </label>
+    <label class="switch">
+      <span class="switch__text">
+        <span class="switch__title">Автооновлення</span>
+        <span class="switch__hint">Оцінки й статус ДЗ оновлюються без F5</span>
+      </span>
+      <input type="checkbox" data-key="autoRefresh" role="switch">
+      <span class="switch__track" aria-hidden="true"></span>
+    </label>
+  </section>
+
+  <section class="card" aria-labelledby="login-title">
+    <h2 id="login-title">Автовхід</h2>
+    <p id="login-status" class="muted">…</p>
+    <form id="login-form" class="login-form" hidden autocomplete="off">
+      <input id="login-user" type="text" placeholder="Логін порталу" autocomplete="username" required>
+      <input id="login-pass" type="password" placeholder="Пароль" autocomplete="current-password" required>
+      <button class="btn btn--primary" type="submit">Зберегти і увійти</button>
+      <p class="hint">Зберігається лише в цьому браузері, зашифровано. Надсилається тільки на vo.uu.edu.ua.</p>
+    </form>
+    <button id="login-forget" class="btn" type="button" hidden>Забути пароль</button>
+  </section>
+
+  <section class="card" aria-labelledby="deadlines-title">
+    <div class="card__head">
+      <h2 id="deadlines-title">Найближчі дедлайни</h2>
+      <button id="refresh" class="icon-btn" type="button" title="Оновити" aria-label="Оновити дедлайни">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
+    <div id="deadlines" aria-live="polite">
+      <p class="muted">Завантаження…</p>
+    </div>
+  </section>
+
+  <nav class="quick">
+    <a class="btn" href="https://vo.uu.edu.ua/my/" target="_blank" rel="noopener">Особистий кабінет</a>
+    <a class="btn" href="https://vo.uu.edu.ua/grade/report/overview/index.php" target="_blank" rel="noopener">Оцінки</a>
+  </nav>
+
+  <script src="../shared/api.js"></script>
+  <script src="../shared/deadlines.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

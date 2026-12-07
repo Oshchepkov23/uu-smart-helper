@@ -1,0 +1,206 @@
+/* Модуль 4. Popup: перемикачі + трекер дедлайнів. */
+const ORIGIN = UU_CONST.ORIGIN;
+const ORIGINS = { origins: [`${ORIGIN}/*`] };
+const DAY_MS = 24 * 60 * 60 * 1000;
+const $ = (sel) => document.querySelector(sel);
+
+/* ---------- Перемикачі ---------- */
+async function initToggles() {
+  const keys = ['darkMode', 'cleanMode', 'keepAlive', 'autoRefresh'];
+  const stored = await browser.storage.local.get(keys);
+  const settings = { ...UU_CONST.DEFAULTS, ...stored };
+  document.documentElement.classList.toggle('dark', !!settings.darkMode);
+
+  document.querySelectorAll('input[data-key]').forEach((input) => {
+    const key = input.dataset.key;
+    input.checked = !!settings[key];
+    input.setAttribute('aria-checked', String(input.checked));
+    input.addEventListener('change', async () => {
+      const value = input.checked;
+      input.setAttribute('aria-checked', String(value));
+      await browser.storage.local.set({ [key]: value });
+      if (key === 'darkMode') document.documentElement.classList.toggle('dark', value);
+      notifyActiveTab(key, value);
+    });
+  });
+}
+
+/* Миттєве застосування в активній вкладці (storage.onChanged теж оновить решту вкладок). */
+async function notifyActiveTab(key, value) {
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id !== undefined) await browser.tabs.sendMessage(tab.id, { type: 'uu:setting', key, value });
+  } catch (_) {
+    /* активна вкладка — не портал, це нормально */
+  }
+}
+
+/* ---------- Доступ до сайту (Firefox MV3 видає host-доступ лише за згодою) ---------- */
+async function ensurePermission() {
+  if (!browser.permissions?.contains) return true;
+  const granted = await browser.permissions.contains(ORIGINS);
+  $('#perm-banner').hidden = granted;
+  if (!granted) {
+    $('#perm-btn').onclick = async () => {
+      const ok = await browser.permissions.request(ORIGINS);
+      if (ok) {
+        $('#perm-banner').hidden = true;
+        loadDeadlines();
+      }
+    };
+  }
+  return granted;
+}
+
+/* ---------- Дедлайни ---------- */
+const fmtDate = new Intl.DateTimeFormat('uk-UA', {
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+});
+
+function timeLeft(ms) {
+  if (ms <= 0) return 'термін минув';
+  const h = Math.floor(ms / 3600000);
+  if (h < 1) return `${Math.max(1, Math.round(ms / 60000))} хв`;
+  if (h < 48) return `${h} год`;
+  return `${Math.floor(h / 24)} дн`;
+}
+
+function render(events) {
+  const box = $('#deadlines');
+  box.replaceChildren();
+  if (!events.length) {
+    box.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Найближчих дедлайнів немає 🎉' }));
+    return;
+  }
+  const list = document.createElement('ul');
+  list.className = 'dl-list';
+  const now = Date.now();
+  events
+    .sort((a, b) => a.time - b.time)
+    .slice(0, 10)
+    .forEach((e) => {
+      const left = e.time - now;
+      const li = document.createElement('li');
+      li.className = 'dl-item';
+      const a = document.createElement('a');
+      a.className = 'dl-link';
+      a.href = e.url.startsWith(ORIGIN) ? e.url : `${ORIGIN}/calendar/view.php?view=upcoming`;
+      a.target = '_blank';
+      a.rel = 'noopener';
+
+      const name = document.createElement('span');
+      name.className = 'dl-name';
+      name.textContent = e.title;
+      if (left < DAY_MS) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = 'Терміново';
+        name.append(badge);
+      }
+      const meta = document.createElement('span');
+      meta.className = 'dl-meta';
+      meta.textContent = [e.course, `${fmtDate.format(new Date(e.time))} · ${timeLeft(left)}`].filter(Boolean).join(' · ');
+      a.append(name, meta);
+      li.append(a);
+      list.append(li);
+    });
+  box.append(list);
+}
+
+function showMessage(text, cls = 'muted', linkText, href) {
+  const box = $('#deadlines');
+  const p = document.createElement('p');
+  p.className = cls;
+  p.textContent = text + ' ';
+  if (linkText) {
+    const a = Object.assign(document.createElement('a'), { href, textContent: linkText, target: '_blank', rel: 'noopener' });
+    p.append(a);
+  }
+  box.replaceChildren(p);
+}
+
+/* ---------- Автовхід ---------- */
+const send = (type, data = {}) => browser.runtime.sendMessage({ type, ...data }).catch(() => null);
+
+async function renderLogin() {
+  const st = await send('uu:creds-status');
+  const status = $('#login-status');
+  const form = $('#login-form');
+  const forget = $('#login-forget');
+  if (st?.username && !st.invalid) {
+    status.className = 'ok';
+    status.textContent = st.paused
+      ? `Збережено для «${st.username}». Пауза після виходу — увійдіть один раз вручну.`
+      : `Увімкнено для «${st.username}». Пароль вводити не потрібно.`;
+    form.hidden = true;
+    forget.hidden = false;
+  } else {
+    status.className = st?.invalid ? 'error' : 'muted';
+    status.textContent = st?.invalid
+      ? 'Збережений пароль не підійшов. Введіть новий:'
+      : 'Не налаштовано. Увійдіть на порталі — розширення запропонує запам’ятати, або введіть тут:';
+    form.hidden = false;
+    forget.hidden = !st?.username;
+    if (st?.username) $('#login-user').value = st.username;
+  }
+}
+
+function initLogin() {
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || $('#login-form button');
+    btn.disabled = true;
+    btn.textContent = 'Входимо…';
+    const r = await send('uu:creds-save', { username: $('#login-user').value, password: $('#login-pass').value });
+    $('#login-pass').value = '';
+    btn.disabled = false;
+    btn.textContent = 'Зберегти і увійти';
+    await renderLogin();
+    const s = await send('uu:creds-status');
+    if (s?.invalid) {
+      const st = $('#login-status');
+      st.className = 'error';
+      st.textContent = 'Портал не прийняв логін або пароль. Перевірте й спробуйте ще раз.';
+    }
+    if (r?.ok) loadDeadlines();
+  });
+  $('#login-forget').addEventListener('click', async () => {
+    await send('uu:creds-clear');
+    renderLogin();
+  });
+  renderLogin();
+}
+
+/* Спершу — через відкриту вкладку порталу (там точно ваша сесія), інакше — напряму */
+async function viaPortalTab() {
+  try {
+    const tabs = await browser.tabs.query({ url: `${ORIGIN}/*` });
+    for (const tab of tabs) {
+      const r = await browser.tabs.sendMessage(tab.id, { type: 'uu:deadlines' }).catch(() => null);
+      if (r && !r.error) return r;
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function loadDeadlines() {
+  const btn = $('#refresh');
+  btn.classList.add('spin');
+  try {
+    let r = await UUDeadlines.load();
+    if (r.error) r = (await viaPortalTab()) || r;
+    if (r.events) render(r.events);
+    else if (r.error === 'login') showMessage('Ви не увійшли на портал.', 'muted', 'Увійти', `${ORIGIN}/login/index.php`);
+    else showMessage('Не вдалося завантажити дедлайни. Перевірте інтернет.', 'error');
+  } finally {
+    btn.classList.remove('spin');
+  }
+}
+
+(async () => {
+  await initToggles();
+  initLogin();
+  $('#refresh').addEventListener('click', loadDeadlines);
+  if (await ensurePermission()) loadDeadlines();
+  else showMessage('Надайте доступ до сайту, щоб бачити дедлайни.');
+})();
