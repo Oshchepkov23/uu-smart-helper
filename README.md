@@ -9,11 +9,11 @@
 
 ## Як встановити (для всіх одногрупників)
 
-Усі файли — на сторінці **[Releases](https://github.com/Oshchepkov23/uu-smart-helper/releases/latest)**.
+Файли для завантаження — у папці [`download/`](download/).
 
 ### Комп’ютер з Windows (Chrome, Edge, Brave, Opera)
 
-1. Завантажте **`UU-Smart-Helper-Install.bat`** зі сторінки Releases і запустіть його.
+1. Завантажте **[UU-Smart-Helper-Install.bat](https://github.com/Oshchepkov23/uu-smart-helper/raw/main/download/UU-Smart-Helper-Install.bat)** і запустіть його.
    Якщо Windows покаже синє вікно — «Докладніше» → «Виконати в будь-якому разі».
 2. Інсталятор розпакує розширення, поставить голос Тетяни (~115 МБ, один раз)
    і створить на робочому столі ярлик **«UU Навчання»**.
@@ -41,7 +41,7 @@ javascript:(function(){if(window.__uuHelperLoaded)return;var s=document.createEl
 ### Mac, Linux, Chromebook
 
 Той самий код закладки працює в будь-якому браузері. Або розширення: розпакуйте
-`uu-smart-helper-chromium.zip` і завантажте папку через `chrome://extensions` (режим розробника).
+[`uu-smart-helper-chromium.zip`](https://github.com/Oshchepkov23/uu-smart-helper/raw/main/download/uu-smart-helper-chromium.zip) і завантажте папку через `chrome://extensions` (режим розробника).
 
 ## Що вміє
 - **Захист тестів**: автобекап відповідей (radio, checkbox, текст, select, «Есе» з TinyMCE/Atto) у `localStorage`, відновлення після F5 чи розриву зв'язку, підтримка багатосторінкових тестів.
