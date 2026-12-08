@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
-// @version      1.4.5
+// @version      1.4.6
 // @description  Портал vo.uu.edu.ua: темна тема, автовхід, захист тестів, дедлайни, обрані курси, озвучування. Для Safari на iPad (Userscripts) та інших браузерів.
 // @match        https://vo.uu.edu.ua/*
 // @match        https://uu.edu.ua/*
@@ -3134,13 +3134,20 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     },
     async send({ key, model, history }) {
       const body = {
+        ...(/gemini-3/.test(model) && !gemini.noThinkCfg ? { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : {}),
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: gemini.convert(history),
         tools: [{ functionDeclarations: TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: Object.keys(t.parameters.properties).length ? t.parameters : undefined })) }]
       };
-      const j = await json(await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { signal: aiSignal(),
+      const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { signal: aiSignal(),
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
-      }));
+      });
+      let res = await call();
+      if (res.status === 400 && body.generationConfig) {
+        // модель не знає thinkingLevel — без нього
+        gemini.noThinkCfg = true; delete body.generationConfig; res = await call();
+      }
+      const j = await json(res);
       const content = j.candidates?.[0]?.content || { role: 'model', parts: [] };
       if (!content.parts?.length && j.promptFeedback?.blockReason) throw new Error(`Gemini відмовився відповідати (${j.promptFeedback.blockReason})`);
       const parts = content.parts || [];
@@ -3424,7 +3431,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     }
     for (const m of msgs) {
       if (m.role === 'user' && !m.text.startsWith('Досить переглядати')) {
-        ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--me' }, [m.text, ...(m.files || []).map((f) => el('span', { class: 'uu-ai__file' }, '📎 ' + f.name))]));
+        ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--me' }, [m.text.replace(/^\(Сторінку «.*?» уже відкрито — прочитай її через read_current_page\.\) /, '↪ '), ...(m.files || []).map((f) => el('span', { class: 'uu-ai__file' }, '📎 ' + f.name))]));
       } else if (m.role === 'fail') {
         ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--ai' }, [
           el('p', {}, 'Що можна зробити зараз:'),
@@ -3479,9 +3486,11 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
       st.busy = true; st.note = 'Шукаю на порталі…'; st.busySince = Date.now(); render();
       try { openTarget = await resolveOpen(text); } catch (_) { openTarget = null; }
       st.busy = false; st.note = null;
-      if (openTarget && !openTarget.notFound && (!HELP_RE.test(text) || !st.cfg.keys[st.cfg.provider])) {
+      if (openTarget && !openTarget.notFound) {
         if (st.chat.title === 'Новий чат') st.chat.title = text.slice(0, 60);
         st.chat.messages.push({ role: 'user', text });
+        // є ще й прохання допомогти — продовжимо вже на відкритій сторінці
+        if (HELP_RE.test(text) && st.cfg.keys[st.cfg.provider]) st.chat.pendingAsk = `(Сторінку «${openTarget.title}» уже відкрито — прочитай її через read_current_page.) ${text}`;
         return navigateTo(openTarget);
       }
       if (openTarget?.notFound && !st.cfg.keys[st.cfg.provider]) {
@@ -3508,7 +3517,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
       render();
     }
     // відповідь є — тепер відкриваємо те, що просили (чат відновиться на новій сторінці)
-    const pending = openTarget || (st.chat.opens || []).slice(-1)[0];
+    const pending = (st.chat.opens || []).slice(-1)[0];
     st.chat.opens = [];
     const same = (u) => { try { const a = new URL(u), b = new URL(location.href); return a.pathname === b.pathname && a.searchParams.get('id') === b.searchParams.get('id'); } catch (_) { return false; } };
     if (pending && OPEN_RE.test(text) && !same(pending.url)) navigateTo({ kind: pending.kind || 'сторінку', ...pending });
@@ -3593,7 +3602,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   }
 
   /* ---------- «Відкрий …» — відкриваємо сторінку самі, навіть без ШІ ---------- */
-  const OPEN_RE = /^\s*(відкрий(те)?|відкрити|открой(те)?|открыть|покажи|перейди|зайди( в| на)?|open)(?=[\s,:]|$)/i;
+  const OPEN_RE = /^\s*(в[іи]дкр[иі]\S*|в[іи]дкрий\S*|откр\S*|покаж\S*|перейд\S*|зайд\S*( в| на)?|open)(?=[\s,:]|$)/i;
   const HELP_RE = /(допоможи|помоги|реши|розв.?яжи|виконай|выполни|зроби|сделай|поясни|объясни|напиши|оформ|склади|составь|перевір|проверь|help)/i;
   const STOP = new Set(['курс', 'курсу', 'предмет', 'дисципліна', 'дисципліну', 'з', 'із', 'по', 'та', 'і', 'й', 'и', 'в', 'у', 'на', 'мені', 'мне', 'будь', 'ласка', 'пожалуйста', 'мою', 'мій', 'мой']);
   const KIND = [
@@ -3776,7 +3785,11 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     const reopen = last && last.restore && Date.now() - last.restore < 10 * 60 * 1000;
     if (last && Date.now() - last.updated < 6 * 3600 * 1000) st.chat = last;
     build();
-    if (reopen) { delete st.chat.restore; saveChat(); toggle(); }
+    if (reopen) {
+      delete st.chat.restore; saveChat(); toggle();
+      const ask = st.chat.pendingAsk;
+      if (ask) { delete st.chat.pendingAsk; saveChat(); setTimeout(() => { ui.input.value = ask; send(); }, 400); }
+    }
     renderHead();
   };
   UUH.aiTools = toolImpl; // для перевірки
