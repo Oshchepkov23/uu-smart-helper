@@ -800,7 +800,7 @@
   }
 
   async function navigateTo(t) {
-    const us = browser.runtime?.id === 'uu-userscript';
+    const us = window.__uuBookmarklet === true;
     st.chat.messages.push({ role: 'assistant', text: `↗ Відкриваю ${t.kind === 'курс' ? 'курс ' : ''}«${t.title}»${t.course ? ` (${t.course})` : ''}…${t.missed ? `\n\n«${t.missed}» у цьому курсі не знайшов — відкриваю сам курс.` : ''}${us ? '\n\nПісля переходу торкніться закладки UU — чат відкриється знову.' : ''}` });
     st.chat.restore = Date.now();
     await saveChat();
@@ -820,6 +820,13 @@
     const keyIn = el('input', { type: 'password', class: 'uu-ai__key', placeholder: `API-ключ ${info.name}`, value: st.cfg.keys[p] || '', autocomplete: 'off' });
     const modelSel = el('select', { class: 'uu-ai__msel', 'aria-label': 'Модель' }, [el('option', { value: st.cfg.models[p] || info.fallbackModel }, st.cfg.models[p] || info.fallbackModel)]);
     const status = el('p', { class: 'uu-ai__muted' }, info.keyHint);
+    const pasteBtn = el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => {
+      try {
+        const t = (await navigator.clipboard.readText()).trim();
+        if (!t) throw new Error('empty');
+        keyIn.value = t; pasteBtn.classList.remove('uu-ai__pulse'); check();
+      } catch (_) { status.textContent = 'Утримуйте поле вище → «Вставити», потім «Зберегти й перевірити».'; keyIn.focus(); }
+    } }, '📋 Вставити ключ');
     const check = async () => {
       const key = keyIn.value.trim();
       if (!key) return;
@@ -843,14 +850,16 @@
     ui.settings.append(
       el('h4', {}, `Підключення: ${info.name}`),
       p === 'gemini' ? el('ol', { class: 'uu-ai__steps' }, [
-        el('li', {}, ['Натисніть ', el('a', { class: 'uu-ai__btn uu-ai__btn--link', href: info.keyUrl, target: '_blank', rel: 'noopener' }, 'Увійти через Google'), ' — відкриється Google AI Studio з вашим Google-акаунтом.']),
+        el('li', {}, ['Натисніть ', el('a', { class: 'uu-ai__btn uu-ai__btn--link', href: info.keyUrl, target: '_blank', rel: 'noopener', onclick: () => {
+          // коли людина повернеться з Google — одразу показуємо, що натиснути
+          const back = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', back); pasteBtn.classList.add('uu-ai__pulse'); pasteBtn.textContent = '📋 Ключ скопійовано? Натисніть, щоб вставити'; pasteBtn.scrollIntoView({ block: 'center' }); };
+          document.addEventListener('visibilitychange', back);
+        } }, 'Увійти через Google'), ' — відкриється Google AI Studio з вашим Google-акаунтом (безкоштовно, ключ належить лише вам).']),
         el('li', {}, 'Натисніть «Create API key» (Створити ключ) і «Copy».'),
         el('li', {}, 'Поверніться сюди й натисніть «Вставити ключ».')
       ]) : el('p', { class: 'uu-ai__muted' }, ['Отримати ключ (вхід у ваш акаунт): ', el('a', { href: info.keyUrl, target: '_blank', rel: 'noopener' }, info.keyUrl.replace('https://', ''))]),
       keyIn,
-      el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => {
-        try { keyIn.value = (await navigator.clipboard.readText()).trim(); check(); } catch (_) { status.textContent = 'Утримуйте поле вище → «Вставити».'; keyIn.focus(); }
-      } }, '📋 Вставити ключ'),
+      pasteBtn,
 
       el('div', { class: 'uu-ai__row' }, [
         el('button', { type: 'button', class: 'uu-ai__btn', onclick: check }, 'Зберегти й перевірити'),

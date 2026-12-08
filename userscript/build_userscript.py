@@ -14,12 +14,15 @@ out=f'''// ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
 // @version      {ver}
-// @description  Портал vo.uu.edu.ua: темна тема, автовхід, захист тестів, дедлайни, обрані курси, озвучування. Для Safari на iPad (Userscripts) та інших браузерів.
+// @description  Портал vo.uu.edu.ua: темна тема, «Мої тести», що лишилось зробити, ШІ-помічник, озвучування, захист тестів. Для Safari на iPad/iPhone (застосунок Userscripts) та інших браузерів.
+// @homepageURL  https://github.com/Oshchepkov23/uu-smart-helper
+// @updateURL    https://raw.githubusercontent.com/Oshchepkov23/uu-smart-helper/main/uu-smart-helper.user.js
+// @downloadURL  https://raw.githubusercontent.com/Oshchepkov23/uu-smart-helper/main/uu-smart-helper.user.js
 // @match        https://vo.uu.edu.ua/*
 // @match        https://uu.edu.ua/*
 // @match        https://*.uu.edu.ua/*
 // @run-at       document-start
-// @inject-into  content
+// @inject-into  page
 // @noframes
 // @grant        GM.getValue
 // @grant        GM.setValue
@@ -31,6 +34,8 @@ out=f'''// ==UserScript==
 'use strict';
 if (window.__uuHelperLoaded) return;
 window.__uuHelperLoaded = true;
+// закладка вставляє скрипт із src; менеджер (Userscripts, Tampermonkey) — без нього
+window.__uuBookmarklet = !!(document.currentScript && document.currentScript.src);
 {rd(US/'shim.js')}
 
 /* ---------- Поза порталом (інші сайти університету або сторінка, куди перейшли з порталу):

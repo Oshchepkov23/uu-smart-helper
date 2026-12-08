@@ -605,3 +605,5 @@ html .uu-ai a.uu-ai__open, html.uu-dark-mode .uu-ai a.uu-ai__open { display: blo
 html .uu-ai a.uu-ai__help { display: inline-block; margin: 4px 0; color: #64b5f6 !important; font-size: 15px; }
 .uu-ai__ver { font-size: 12px; font-weight: 400; opacity: .6; margin-left: 4px; }
 .uu-ai__md table a { color: #64b5f6 !important; }
+.uu-ai__pulse { background: #1e88e5 !important; color: #fff !important; animation: uu-pulse 1.2s ease-in-out infinite; }
+@keyframes uu-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(30,136,229,.7); } 50% { box-shadow: 0 0 0 8px rgba(30,136,229,0); } }
