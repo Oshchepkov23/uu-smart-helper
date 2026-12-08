@@ -182,10 +182,13 @@
 
   /* ---------- Markdown → безпечний HTML (для чату, друку й поля відповіді) ---------- */
   UUH.markdownToHtml = (md) => mdBlocks(md).map((b) => {
-    const inl = (t) => inlineRuns(t).map((r) => {
+    const link = (html) => html
+      .replace(/\[([^\]]+)\]\((https:\/\/vo\.uu\.edu\.ua\/[^)\s"]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/(^|[\s(])(https:\/\/vo\.uu\.edu\.ua\/[^\s<)"]+)/g, '$1<a href="$2">$2</a>');
+    const inl = (t) => link(inlineRuns(t).map((r) => {
       const s = esc(r.t);
       return r.b ? `<strong>${s}</strong>` : r.i ? `<em>${s}</em>` : r.code ? `<code>${s}</code>` : s;
-    }).join('');
+    }).join(''));
     if (b.type === 'h') return `<h${b.level + 1}>${inl(b.text)}</h${b.level + 1}>`;
     if (b.type === 'li') return `<p class="li">${inl(b.text)}</p>`;
     if (b.type === 'code') return `<pre><code>${esc(b.text)}</code></pre>`;
