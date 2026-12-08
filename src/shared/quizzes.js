@@ -76,8 +76,14 @@
     const acts = [...doc.querySelectorAll('li.activity')];
     const quizzes = [];
     let assigns = 0;
+    const assignList = [];
     for (const li of acts) {
-      if (li.matches('.modtype_assign, .assign')) assigns++;
+      if (li.matches('.modtype_assign, .assign')) {
+        assigns++;
+        const aa = li.querySelector('a[href*="/mod/assign/view.php"]');
+        const nm = clean([...(li.querySelector('.instancename')?.childNodes || [])].filter((n) => !(n.classList && n.classList.contains('accesshide'))).map((n) => n.textContent).join(' ')) || clean(aa?.textContent) || 'Завдання';
+        assignList.push({ course: course.name, courseId: course.id, section: clean(li.closest('li.section')?.querySelector('.sectionname, h3')?.textContent), name: nm, url: aa ? abs(aa.getAttribute('href')) : null, completed: completionOf(li) });
+      }
       if (!li.matches('.modtype_quiz, .quiz')) continue;
       const a = li.querySelector('a[href*="/mod/quiz/view.php"]');
       const nameEl = li.querySelector('.instancename') || a;
@@ -92,7 +98,7 @@
         completed: completionOf(li)
       });
     }
-    return { course, quizzes, assigns };
+    return { course, quizzes, assigns, assignList };
   }
 
   /* ---------- Сторінка тесту: спроби, строки, оцінка ---------- */
@@ -160,5 +166,41 @@
     }
   }
 
-  globalThis.UUQuizzes = { scan, inspectQuiz, scanCourse, parseUkDate, getCourses };
+  /* ---------- Завдання: статус здачі, строк, оцінка ---------- */
+  async function inspectAssign(a) {
+    if (!a.url) return { ...a, status: 'locked' };
+    const doc = await getHtml(a.url);
+    const rows = {};
+    for (const tr of doc.querySelectorAll('.submissionstatustable tr, table.generaltable tr')) {
+      const k = clean(tr.querySelector('th, td.cell.c0')?.textContent).toLowerCase();
+      const v = clean(tr.querySelector('td:last-child')?.textContent);
+      if (k && v) rows[k] = v;
+    }
+    const find = (re) => Object.entries(rows).find(([k]) => re.test(k))?.[1] || '';
+    const sub = find(/статус відповіді|статус надсилання|submission status/);
+    const grade = find(/статус оцінювання|grading status/);
+    const due = find(/кінцевий термін|термін здачі|due date/);
+    const left = find(/залишилось часу|time remaining/);
+    const gradeVal = find(/^оцінка$|^grade$/);
+    let status;
+    if (/надіслано|відправлено|submitted/i.test(sub) || /оцінено|graded/i.test(grade) && !/не оцінено|not graded/i.test(grade)) status = 'done';
+    else if (/прострочен|overdue/i.test(left + ' ' + sub)) status = 'overdue';
+    else if (/чернетк|draft/i.test(sub)) status = 'draft';
+    else if (sub || a.completed === false) status = 'todo';
+    else status = a.completed ? 'done' : 'unknown';
+    return { ...a, status, submission: sub.slice(0, 80), grading: grade.slice(0, 60), grade: gradeVal.slice(0, 40), due: due.slice(0, 80), dueTs: parseUkDate(due), left: left.slice(0, 80) };
+  }
+  async function scanAssignments({ onProgress } = {}) {
+    try {
+      const courses = await getCourses();
+      const perCourse = (await pool(courses, scanCourse, (d, t) => onProgress?.({ stage: 'courses', done: d, total: t }))).filter(Boolean);
+      const list = perCourse.flatMap((c) => c.assignList).slice(0, MAX_QUIZZES);
+      const assignments = (await pool(list, inspectAssign, (d, t) => onProgress?.({ stage: 'assign', done: d, total: t }))).filter(Boolean);
+      return { at: Date.now(), assignments };
+    } catch (e) {
+      return { error: e.login ? 'login' : 'network', message: String(e.message || e) };
+    }
+  }
+
+  globalThis.UUQuizzes = { scan, inspectQuiz, scanCourse, parseUkDate, getCourses, scanAssignments, inspectAssign };
 })();

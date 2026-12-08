@@ -19,7 +19,8 @@
 Правила:
 - Відповідай мовою користувача (зазвичай українською). Пиши чітко, структуровано.
 - Відкривай і читай на порталі ЛИШЕ те, про що просить користувач (названий курс, завдання, лекцію, файл або «цю сторінку»). Не переглядай інші матеріали «про всяк випадок». Якщо для оформлення потрібні вимоги з лекцій чи методичок — читай лише ті, на які вказав користувач або які прямо згадані в самому завданні.
-- Щоб знайти потрібне: list_courses → open_course → read_activity / read_file. Номер завдання чи практичного шукай за назвою активності.
+- Щоб знайти потрібне: list_courses → open_course → read_activity / read_file.
+- На питання «що мені лишилось зробити / які борги / скільки завдань чи тестів» — одразу виклич get_my_assignments і get_my_tests (вони вже перевіряють усі курси), за потреби get_deadlines. Відповідай коротко: спершу кількість, потім список по курсах — що не здано і до якого числа, найтерміновіше першим. Номер завдання чи практичного шукай за назвою активності.
 - Уважно виконуй вимоги завдання: обсяг, структуру, формат файлу (Word/PDF/текст у полі відповіді), оформлення.
 - Коли даєш готову роботу, подавай її повністю в Markdown: заголовки (#, ##), абзаци, списки, таблиці. Без службових коментарів усередині роботи. Під відповіддю користувач має кнопки «Word», «PDF», «Вставити у відповідь» і сам обере потрібне — наприкінці коротко скажи, в якому вигляді це треба здати.
 - Коротко пояснюй хід рішення, щоб студент розумів матеріал (окремо від самої роботи), якщо він не просить інакше.
@@ -33,6 +34,9 @@
     { name: 'read_activity', description: 'Прочитати сторінку активності порталу (завдання, лекція-сторінка, книга, форум, тест-опис) за посиланням. Повертає текст і список прикріплених файлів.', parameters: { type: 'object', properties: { url: { type: 'string', description: 'Посилання https://vo.uu.edu.ua/...' } }, required: ['url'] } },
     { name: 'read_file', description: 'Відкрити файл з порталу (PDF, DOCX, PPTX, TXT) за посиланням pluginfile.php або mod/resource.', parameters: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] } },
     { name: 'read_current_page', description: 'Текст сторінки порталу, яку користувач зараз має відкриту.', parameters: { type: 'object', properties: {} } },
+    { name: 'get_my_assignments', description: 'Усі завдання (домашні, практичні, лабораторні) з усіх курсів студента зі статусом здачі (здано / не здано / чернетка / прострочено), строком і оцінкою. Використовуй для питань «що мені лишилось зробити», «які завдання не здані».', parameters: { type: 'object', properties: {} } },
+    { name: 'get_my_tests', description: 'Усі тести з усіх курсів: які треба пройти, незавершені, строки закриття, оцінки за пройдені.', parameters: { type: 'object', properties: {} } },
+    { name: 'get_deadlines', description: 'Найближчі події з календаря порталу (строки завдань і тестів).', parameters: { type: 'object', properties: {} } },
     { name: 'open_for_user', description: 'Показати користувачу в чаті велику кнопку, щоб перейти на сторінку порталу (курс, завдання, лекцію).', parameters: { type: 'object', properties: { url: { type: 'string' }, title: { type: 'string', description: 'Назва сторінки' } }, required: ['url'] } }
   ];
 
@@ -139,6 +143,35 @@
       }
       const r = await readFileFromResponse(res, ct, u);
       return { ...r, step: `Відкриваю файл «${r.file?.name || decodeURIComponent(u.split('/').pop().split('?')[0])}»` };
+    },
+    async get_my_assignments() {
+      const KEY = 'assignScan';
+      let r = await S.get(KEY, null);
+      if (!r || Date.now() - r.at > 30 * 60 * 1000) {
+        st.note = 'Перевіряю завдання в усіх курсах…'; render();
+        r = await globalThis.UUQuizzes.scanAssignments({ onProgress: ({ stage, done, total }) => { st.note = stage === 'courses' ? `Перевіряю курси: ${done} з ${total}…` : `Перевіряю завдання: ${done} з ${total}…`; render(); } });
+        st.note = null;
+        if (r.error) return { text: r.error === 'login' ? 'Потрібно увійти на портал.' : 'Не вдалося перевірити завдання.' };
+        await S.set(KEY, r);
+      }
+      const L = { done: 'здано', todo: 'НЕ здано', draft: 'чернетка, не надіслано', overdue: 'ПРОСТРОЧЕНО', unknown: 'невідомо', locked: 'недоступне' };
+      const a = r.assignments || [];
+      const todo = a.filter((x) => ['todo', 'draft', 'overdue'].includes(x.status));
+      return { text: `Завдань усього: ${a.length}; не здано: ${todo.length}.\n` + a.map((x) => `- [${L[x.status]}] ${x.course} → ${x.name}${x.due ? ` | строк: ${x.due}` : ''}${x.left ? ` | ${x.left}` : ''}${x.grade ? ` | оцінка: ${x.grade}` : ''} | ${x.url}`).join('\n'), step: `Перевірено завдання: ${a.length}, не здано: ${todo.length}` };
+    },
+    async get_my_tests() {
+      st.note = 'Перевіряю тести в усіх курсах…'; render();
+      const r = await UUH.getQuizzes();
+      st.note = null;
+      if (!r || r.error) return { text: 'Не вдалося перевірити тести.' };
+      const L = { continue: 'НЕ ЗАВЕРШЕНО', todo: 'треба пройти', soon: 'ще не відкрито', unknown: 'невідомо', done: 'пройдено', missed: 'закрито', locked: 'недоступно' };
+      const q = r.quizzes || [];
+      return { text: `Тестів: ${q.length}; треба пройти: ${q.filter((x) => ['todo', 'continue'].includes(x.status)).length}.\n` + q.map((x) => `- [${L[x.status] || x.status}] ${x.course} → ${x.name}${x.closeTs ? ` | до ${new Date(x.closeTs).toLocaleString('uk-UA')}` : ''}${x.grade ? ` | оцінка ${x.grade}` : ''} | ${x.url}`).join('\n'), step: `Перевірено тести: ${q.length}` };
+    },
+    async get_deadlines() {
+      const r = await globalThis.UUDeadlines.load();
+      if (r.error) return { text: 'Не вдалося отримати дедлайни.' };
+      return { text: r.events.map((e) => `- ${new Date(e.time).toLocaleString('uk-UA')} | ${e.course} → ${e.title} | ${e.url}`).join('\n') || 'Найближчих подій немає.', step: 'Дивлюсь найближчі дедлайни' };
     },
     async open_for_user({ url, title }) {
       const u = portalUrl(url);
@@ -395,6 +428,9 @@
     read_activity: `Читаю ${decodeURIComponent(String(c.args?.url || '').replace(ORIGIN, ''))}`,
     read_file: `Відкриваю файл ${decodeURIComponent(String(c.args?.url || '').split('/').pop().split('?')[0])}`,
     read_current_page: 'Читаю цю сторінку',
+    get_my_assignments: 'Перевіряю завдання в усіх курсах',
+    get_my_tests: 'Перевіряю тести в усіх курсах',
+    get_deadlines: 'Дивлюсь дедлайни',
     open_for_user: `Готую перехід: ${c.args?.title || ''}`
   }[c.name] || c.name);
 
@@ -431,7 +467,7 @@
       ui.settings, ui.history, (ui.acc = el('div', { class: 'uu-ai__settings', hidden: true })), ui.list,
       el('div', { class: 'uu-ai__quick' }, [
         el('button', { type: 'button', onclick: () => quick('Прочитай цю сторінку і допоможи з тим, що тут треба зробити.') }, '📄 Ця сторінка'),
-        el('button', { type: 'button', onclick: () => quick('Знайди в моїх курсах завдання, які треба здати найближчим часом.') }, '📋 Мої завдання'),
+        el('button', { type: 'button', onclick: () => quick('Скільки мені ще лишилось зробити? Покажи незданi завдання й непройдені тести по курсах, найтерміновіші першими.') }, '📋 Мої завдання'),
         el('button', { type: 'button', class: 'uu-ai__acc', onclick: openAccountMenu }, '↗ У моєму акаунті')
       ]),
       ui.chips,
