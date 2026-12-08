@@ -136,7 +136,7 @@
     return { ...q, status, closeText: closeLine.slice(0, 140), closeTs, grade: status === 'done' ? grade : '', attempts: attemptsLine.slice(0, 60), noMore };
   }
 
-  const MONTHS = { січ: 0, лют: 1, бер: 2, кві: 3, тра: 4, чер: 5, лип: 6, сер: 7, вер: 8, жов: 9, лис: 10, гру: 11, jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const MONTHS = { січ: 0, лют: 1, бер: 2, кві: 3, тра: 4, чер: 5, лип: 6, сер: 7, вер: 8, жов: 9, лис: 10, гру: 11, янв: 0, фев: 1, мар: 2, апр: 3, мая: 4, май: 4, июн: 5, июл: 6, авг: 7, сен: 8, окт: 9, ноя: 10, дек: 11, jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
   function parseUkDate(s) {
     // «Тест закриється середа 24 грудня 2026 23:59» або «24 December 2026, 11:59 PM»
     const m = String(s).match(/(\d{1,2})\s+([A-Za-zА-Яа-яІіЇїЄєҐґ]{3,})\.?\s+(\d{4})(?:[^\d]+(\d{1,2}):(\d{2})\s*(AM|PM)?)?/);
@@ -171,6 +171,9 @@
     if (!a.url) return { ...a, status: 'locked' };
     const doc = await getHtml(a.url);
     const rows = {};
+    const st = doc.querySelector('.submissionstatustable') || doc;
+    // класи Moodle не залежать від мови інтерфейсу
+    const cls = [...st.querySelectorAll('td[class]')].map((td) => td.className).join(' ');
     for (const tr of doc.querySelectorAll('.submissionstatustable tr, table.generaltable tr')) {
       const k = clean(tr.querySelector('th, td.cell.c0')?.textContent).toLowerCase();
       const v = clean(tr.querySelector('td:last-child')?.textContent);
@@ -183,9 +186,11 @@
     const left = find(/залишилось часу|time remaining/);
     const gradeVal = find(/^оцінка$|^grade$/);
     let status;
-    if (/надіслано|відправлено|submitted/i.test(sub) || /оцінено|graded/i.test(grade) && !/не оцінено|not graded/i.test(grade)) status = 'done';
-    else if (/прострочен|overdue/i.test(left + ' ' + sub)) status = 'overdue';
-    else if (/чернетк|draft/i.test(sub)) status = 'draft';
+    const notAccessible = !doc.querySelector('.submissionstatustable') && /не доступн|недоступн|not available|немає доступу|cannot access|обмежено/i.test(clean(doc.querySelector('#region-main')?.textContent).slice(0, 2000));
+    if (notAccessible) status = 'locked';
+    else if (/submissionstatussubmitted|submissiongraded/.test(cls) || /надіслано|відправлено|submitted/i.test(sub) || /оцінено|graded/i.test(grade) && !/не оцінено|not graded/i.test(grade)) status = 'done';
+    else if (/\boverdue\b/.test(cls) || /прострочен|overdue/i.test(left + ' ' + sub)) status = 'overdue';
+    else if (/submissionstatusdraft/.test(cls) || /чернетк|draft/i.test(sub)) status = 'draft';
     else if (sub || a.completed === false) status = 'todo';
     else status = a.completed ? 'done' : 'unknown';
     return { ...a, status, submission: sub.slice(0, 80), grading: grade.slice(0, 60), grade: gradeVal.slice(0, 40), due: due.slice(0, 80), dueTs: parseUkDate(due), left: left.slice(0, 80) };

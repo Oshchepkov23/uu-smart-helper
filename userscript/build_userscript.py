@@ -73,5 +73,6 @@ else uuMain();
 }})();
 '''
 (ROOT/'dist').mkdir(exist_ok=True)
+out=out.replace('__UU_VERSION__', ver)
 (ROOT/'dist'/'uu-smart-helper.user.js').write_text(out,encoding='utf-8')
 print('ok', len(out)//1024, 'KB')
