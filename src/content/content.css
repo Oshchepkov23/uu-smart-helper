@@ -519,7 +519,8 @@ html.uu-dark-mode .uu-chip--todo { color: #0d1b2a; }
 
 /* ---------- ШІ-помічник ---------- */
 .uu-ai-fab {
-  position: fixed; right: 16px; bottom: 16px; z-index: 99991;
+  /* зліва над ⚙: на iPad правий край сторінки може бути за межами екрана */
+  position: fixed; left: 14px; bottom: 80px; z-index: 99991;
   min-width: 58px; height: 58px; padding: 0 14px; border-radius: 29px; border: none;
   background: linear-gradient(135deg, #6d5dfc, #1e88e5); color: #fff;
   font: 700 20px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .5px;
@@ -527,10 +528,10 @@ html.uu-dark-mode .uu-chip--todo { color: #0d1b2a; }
 }
 .uu-ai-fab[hidden], .uu-ai[hidden], .uu-ai__settings[hidden], .uu-ai__history[hidden] { display: none !important; }
 .uu-ai {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 99992; width: min(480px, 100vw);
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 99992; width: min(480px, 100vw);
   display: flex; flex-direction: column; background: #15171c; color: #e8eaed;
-  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: -8px 0 28px rgba(0,0,0,.45);
-  border-left: 1px solid #2c2f36;
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 8px 0 28px rgba(0,0,0,.45);
+  border-right: 1px solid #2c2f36;
 }
 html:not(.uu-dark-mode) .uu-ai { background: #fff; color: #1f2937; border-color: #d6dde8; }
 .uu-ai * { box-sizing: border-box; }
@@ -584,5 +585,5 @@ html:not(.uu-dark-mode) .uu-ai { background: #fff; color: #1f2937; border-color:
 .uu-ai__attach { background: rgba(127,127,127,.18); color: inherit; }
 .uu-ai__send { background: #1e88e5; color: #fff; }
 .uu-ai__send:disabled { opacity: .5; }
-@media (max-width: 768px) { .uu-ai { width: 100vw; border-left: none; } }
-@media (min-width: 900px) { html.uu-ai-open body { margin-right: 480px; } }
+@media (max-width: 768px) { .uu-ai { width: 100vw; border-right: none; } }
+@media (min-width: 900px) { html.uu-ai-open body { margin-left: 480px; } }
