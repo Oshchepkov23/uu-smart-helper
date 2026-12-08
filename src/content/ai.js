@@ -342,12 +342,18 @@
   }
   /* Перевантаження (503/500) і ліміти (429): повтор, потім запасна модель */
   async function sendWithRetry(provider, key, model, history) {
-    const delays = [2000, 5000];
+    const delays = [2000, 5000, 10000];
     let cur = model;
     const tried = new Set([cur]);
     for (let attempt = 0; ; attempt++) {
       try {
-        return await API[provider].send({ key, model: cur, history });
+        const r = await API[provider].send({ key, model: cur, history });
+        if (cur !== model && st.cfg.models[provider] === model) {
+          // запам'ятовуємо модель, що працює, — наступного разу одразу її
+          st.cfg.models[provider] = cur; saveCfg(); renderHead();
+          st.chat.messages.push({ role: 'note', text: `Тепер за замовчуванням: ${cur} (змінити — ⚙).` });
+        }
+        return r;
       } catch (e) {
         if (st.stopFlag || !e.status) throw e;
         const busy = [500, 502, 503, 504].includes(e.status);
@@ -357,14 +363,17 @@
           continue;
         }
         if (busy || e.status === 429) {
-          const list = (st.cfg.modelLists?.[provider] || []).filter((m) => !tried.has(m));
+          if (!st.cfg.modelLists?.[provider]) {
+            try { st.cfg.modelLists = { ...(st.cfg.modelLists || {}), [provider]: await API[provider].models(key) }; saveCfg(); } catch (_) {}
+          }
+          const list = (st.cfg.modelLists?.[provider] || []).filter((m) => !tried.has(m) && !/(preview|exp|thinking|pro)/.test(m));
           const alt = provider === 'gemini'
             ? list.find((m) => /flash-lite$/.test(m)) || list.find((m) => /flash$/.test(m)) || list[0]
             : provider === 'openai' ? list.find((m) => /luna|mini/.test(m)) : list.find((m) => /haiku|sonnet/.test(m));
-          if (alt && tried.size < 4) {
+          if (alt && tried.size < 5) {
             tried.add(alt);
             st.chat.messages.push({ role: 'note', text: `Модель ${cur} зараз перевантажена — відповідає ${alt}.` });
-            cur = alt; attempt = -1; render();
+            cur = alt; attempt = delays.length - 1; render(); // запасні моделі — без довгих повторів
             continue;
           }
         }
@@ -453,14 +462,36 @@
     ui.list.textContent = '';
     const msgs = st.chat?.messages || [];
     if (!msgs.length) {
-      ui.list.append(el('div', { class: 'uu-ai__hello' }, [
-        el('p', {}, st.cfg.keys[st.cfg.provider] ? 'Напишіть, що треба: наприклад «відкрий курс з української мови, практичне заняття 5 — допоможи виконати й оформи як треба».' : 'Два способи: ⚙ — вхід через Google і безкоштовний ключ Gemini (помічник сам читає портал); або «↗ У моєму акаунті» — завдання з цієї сторінки відкриється у вашому Gemini, ChatGPT чи Claude, де ви вже увійшли.'),
-        el('p', { class: 'uu-ai__muted' }, 'Помічник відкриває лише те, що ви назвали; кожен крок видно тут. На портал нічого не надсилає.')
+      const hasKey = !!st.cfg.keys[st.cfg.provider];
+      ui.list.append(el('div', { class: 'uu-ai__hello' }, hasKey ? [
+        el('h4', {}, 'Що вмію'),
+        el('ul', { class: 'uu-ai__tips' }, [
+          el('li', {}, [el('b', {}, '«Відкрий вища математика тест 2»'), ' — сам знайду й відкрию сторінку.']),
+          el('li', {}, [el('b', {}, '«Допоможи з практичним 5 з української мови»'), ' — прочитаю завдання й файли, напишу й оформлю.']),
+          el('li', {}, [el('b', {}, '📄 Ця сторінка'), ' — розберу те, що зараз відкрито.']),
+          el('li', {}, 'Під відповіддю — кнопки Word / PDF / «У поле відповіді».')
+        ]),
+        el('p', { class: 'uu-ai__muted' }, 'Відкриваю лише те, що ви назвали; кожен крок видно тут. Здаєте роботу ви самі.')
+      ] : [
+        el('h4', {}, 'Як почати — оберіть один спосіб:'),
+        el('button', { type: 'button', class: 'uu-ai__big', onclick: openSettings }, [el('b', {}, '🔑 Підключити Gemini безкоштовно'), el('span', {}, 'Вхід через Google, 1 хвилина. Помічник сам читає курси й завдання.')]),
+        el('button', { type: 'button', class: 'uu-ai__big', onclick: openAccountMenu }, [el('b', {}, '↗ Використати мій акаунт ChatGPT / Gemini / Claude'), el('span', {}, 'Без ключа: завдання з цієї сторінки відкриється у вашому ШІ.')]),
+        el('p', { class: 'uu-ai__muted' }, '«Відкрий …» (наприклад «відкрий вища математика тест 2») працює одразу, без ключа.')
       ]));
+      ui.list.append(el('a', { class: 'uu-ai__help', href: 'https://github.com/Oshchepkov23/uu-smart-helper/blob/main/docs/GUIDE.md#8-ші-помічник', target: '_blank', rel: 'noopener' }, '❓ Інструкція з фото'));
     }
     for (const m of msgs) {
       if (m.role === 'user' && !m.text.startsWith('Досить переглядати')) {
         ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--me' }, [m.text, ...(m.files || []).map((f) => el('span', { class: 'uu-ai__file' }, '📎 ' + f.name))]));
+      } else if (m.role === 'fail') {
+        ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--ai' }, [
+          el('p', {}, 'Що можна зробити зараз:'),
+          el('div', { class: 'uu-ai__acts' }, [
+            el('button', { type: 'button', onclick: () => { ui.input.value = m.text; send(); } }, '🔁 Спробувати ще раз'),
+            el('button', { type: 'button', onclick: () => { ui.input.value = m.text; openAccountMenu(); } }, '↗ Відкрити у моєму акаунті'),
+            el('button', { type: 'button', onclick: openSettings }, '⚙ Інша модель / інший ШІ')
+          ])
+        ]));
       } else if (m.role === 'note') {
         ui.list.append(el('div', { class: 'uu-ai__step' }, 'ℹ️ ' + m.text));
       } else if (m.role === 'assistant') {
@@ -527,6 +558,7 @@
     } catch (e) {
       const m = st.stopFlag ? 'Зупинено.' : /timeout|abort/i.test(String(e?.message || e)) ? 'ШІ не відповів за 3 хвилини. Спробуйте ще раз або оберіть іншу модель (⚙).' : /Failed to fetch|NetworkError|Load failed/i.test(String(e?.message)) ? 'Немає зв’язку з ШІ (перевірте інтернет).' : e.message;
       st.chat.messages.push({ role: 'assistant', text: `⚠️ ${m}` });
+      if (!st.stopFlag && (e.status >= 500 || e.status === 429 || /timeout/i.test(String(e.message)))) st.chat.messages.push({ role: 'fail', text });
       saveChat();
     } finally {
       clearInterval(tick);

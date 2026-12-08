@@ -25,15 +25,28 @@
     }
   }
 
-  function applyClean(enabled) {
+  const hiddenCount = () => document.querySelectorAll('.uu-clutter').length;
+  function applyClean(enabled, fromClick) {
     root.classList.toggle('uu-clean-mode', enabled);
     const btn = document.querySelector('.uu-clean-toggle');
-    if (btn) {
-      btn.replaceChildren(
-        UUH.svgIcon(enabled ? UUH.ICONS.eye : UUH.ICONS.eyeOff, 16),
-        UUH.el('span', { text: enabled ? 'Показати всі блоки' : 'Сховати зайве' })
-      );
-      btn.setAttribute('aria-pressed', String(enabled));
+    if (!btn) return;
+    const n = hiddenCount();
+    // на сторінці нічого не сховано — кнопка лише плутає
+    btn.hidden = n === 0;
+    btn.replaceChildren(
+      UUH.svgIcon(enabled ? UUH.ICONS.eye : UUH.ICONS.eyeOff, 16),
+      UUH.el('span', { text: enabled ? `Сховано зайве (${n}) · показати` : 'Знову сховати зайве' })
+    );
+    btn.title = enabled
+      ? `UU Helper сховав ${n} зайвих блоків: «Зараз на сайті» та старі оголошення 2014–2020 рр. Натисніть, щоб їх показати.`
+      : 'Сховати «Зараз на сайті» та старі оголошення.';
+    btn.setAttribute('aria-pressed', String(enabled));
+    if (fromClick && !enabled && n) {
+      // показуємо, ЩО саме з’явилося і де
+      const first = [...document.querySelectorAll('.uu-clutter')].find((e) => e.offsetParent !== null);
+      document.querySelectorAll('.uu-clutter').forEach((e) => { e.classList.add('uu-reveal'); setTimeout(() => e.classList.remove('uu-reveal'), 2600); });
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      UUH.toast(`Показано ${n} сховані блоки (підсвічені жовтим). ${first ? '' : 'На вузькому екрані бічні блоки — під кнопкою ☰ внизу.'}`, 'ok', 5000);
     }
   }
 
@@ -46,7 +59,9 @@
       title: 'UU Helper: режим «Чистий портал»',
       onclick: async () => {
         const { cleanMode } = await browser.storage.local.get('cleanMode');
-        await browser.storage.local.set({ cleanMode: cleanMode === false });
+        const next = cleanMode === false;
+        applyClean(next, true);
+        await browser.storage.local.set({ cleanMode: next });
       }
     });
     // Moodle 3.8 + Adaptable: верхня смуга #above-header з меню користувача; далі — Moodle 4.x і загальні варіанти
@@ -110,6 +125,8 @@
 
     UUH.observe(() => {
       markClutter();
+      const b = document.querySelector('.uu-clean-toggle');
+      if (b && b.hidden && hiddenCount()) applyClean(root.classList.contains('uu-clean-mode'));
       wrapTables();
     }, 400);
   };

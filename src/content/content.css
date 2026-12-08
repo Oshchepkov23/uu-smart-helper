@@ -596,3 +596,10 @@ html .uu-ai a.uu-ai__btn--link, html.uu-dark-mode .uu-ai a.uu-ai__btn--link { di
 .uu-ai__flink { display: block; margin: 4px 0; color: #64b5f6 !important; font-size: 16px; }
 html .uu-ai a.uu-ai__open, html.uu-dark-mode .uu-ai a.uu-ai__open { display: block; margin: 4px 0; padding: 12px 14px; border-radius: 12px; background: #1e88e5; color: #fff !important; font-weight: 700; font-size: 17px; text-decoration: none !important; }
 .uu-ai__md a { color: #64b5f6 !important; text-decoration: underline; }
+.uu-clean-toggle[hidden] { display: none !important; }
+.uu-reveal { outline: 4px solid #fdd835 !important; outline-offset: 3px; transition: outline-color .4s; }
+.uu-ai__hello h4 { margin: 0 0 8px; font-size: 18px; }
+.uu-ai__tips { margin: 0 0 8px 18px; padding: 0; } .uu-ai__tips li { margin: 6px 0; }
+.uu-ai__big { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin: 8px 0; padding: 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.45); background: rgba(30,136,229,.16); color: inherit; font: inherit; cursor: pointer; }
+.uu-ai__big b { font-size: 17px; } .uu-ai__big span { font-size: 14px; opacity: .8; }
+html .uu-ai a.uu-ai__help { display: inline-block; margin: 4px 0; color: #64b5f6 !important; font-size: 15px; }
