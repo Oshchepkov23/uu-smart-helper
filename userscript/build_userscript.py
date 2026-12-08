@@ -3,8 +3,13 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent; SRC=ROOT/'src'; US=ROOT/'userscript'
 ver=json.loads((SRC/'manifest.json').read_text(encoding='utf-8'))['version']
 rd=lambda p: Path(p).read_text(encoding='utf-8')
+import hashlib, subprocess, os
+WT=ROOT/'web-tts'
+WT_FILES=['ort.wasm.min.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm','piper_phonemize.js','piper_phonemize.wasm','piper_phonemize.data']
+wt_ref=os.environ.get('WEBTTS_REF') or subprocess.run(['git','log','-1','--format=%H','--','web-tts'],cwd=ROOT,capture_output=True,text=True).stdout.strip() or 'main'
+WEBTTS={'base':f'https://cdn.jsdelivr.net/gh/Oshchepkov23/uu-smart-helper@{wt_ref}/web-tts/','files':{f:hashlib.sha256((WT/f).read_bytes()).hexdigest() for f in WT_FILES}}
 css=rd(SRC/'content/content.css')+rd(US/'panel.css')
-main_parts=['content/utils.js','shared/deadlines.js','content/cleaner.js','content/courses.js','content/quiz-guard.js','content/tts-normalize.js','content/tts.js','content/session.js','content/autologin.js','content/live.js']
+main_parts=['content/utils.js','shared/deadlines.js','shared/quizzes.js','content/cleaner.js','content/courses.js','content/quiz-guard.js','content/quizzes.js','content/tts-normalize.js','__webpiper__','content/tts.js','content/session.js','content/autologin.js','content/live.js']
 out=f'''// ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
@@ -57,7 +62,7 @@ if (location.hostname !== 'vo.uu.edu.ua') {{
 }})();
 
 function uuMain() {{
-''' + "\n".join(f"/* ==== {p} ==== */\n"+rd(SRC/p) for p in main_parts) + f'''
+''' + "\n".join(f"/* ==== {p} ==== */\n"+(("window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || "+json.dumps(WEBTTS)+";\n"+rd(US/'web-piper.js')) if p=='__webpiper__' else rd(SRC/p)) for p in main_parts) + f'''
 /* ==== panel.js ==== */
 {rd(US/'panel.js')}
 /* ==== index.js ==== */

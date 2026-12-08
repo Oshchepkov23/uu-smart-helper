@@ -1,6 +1,7 @@
 /* Модуль 5. Озвучування лекцій.
- * Основний голос — Piper (uk_UA-tetiana-high) через локальний сервер на ПК.
- * Якщо Piper не запущено (або це iPad) — системний голос speechSynthesis.
+ * Основний голос — Piper (uk_UA-tetiana-high): на ПК через локальний сервер,
+ * на iPad / телефоні — той самий голос прямо в браузері (UUH.webPiper, WebAssembly).
+ * Якщо жоден варіант недоступний — системний голос speechSynthesis.
  * Текст перед озвучуванням нормалізується (UUH.ttsNormalize), звук проходить обробку для чіткості. */
 (() => {
   const UUH = window.UUH;
@@ -12,7 +13,7 @@
   const PIPER_BASE = { length_scale: 1.08, noise_scale: 0.55, noise_w: 0.65, sentence_silence: 0.35 };
 
   const state = {
-    engine: null,          // 'piper' | 'browser'
+    engine: null,          // 'piper' (сервер) | 'web' (у браузері) | 'browser' (системний)
     queue: [],
     index: 0,
     status: 'idle',        // idle | playing | paused
@@ -39,10 +40,38 @@
   }
 
   /* ---------- Piper ---------- */
+  const neural = () => state.engine === 'piper' || state.engine === 'web';
+
   async function detectEngine() {
     const h = await send({ type: 'uu:piper', op: 'health' });
-    state.engine = h && h.ok ? 'piper' : 'browser';
+    if (h && h.ok) state.engine = 'piper';
+    else if (UUH.webPiper?.supported()) state.engine = 'web';
+    else state.engine = 'browser';
     return state.engine;
+  }
+
+  /* Перший раз голос завантажується (~145 МБ) — питаємо дозволу і показуємо прогрес */
+  async function prepareWeb(run) {
+    const wp = UUH.webPiper;
+    if (!(await wp.isCached())) {
+      let ok = false;
+      try { ok = (await browser.storage.local.get('webVoiceOk')).webVoiceOk === true; } catch (_) {}
+      if (!ok) {
+        ok = window.confirm(`Увімкнути голос «${wp.voiceName}» (як на комп’ютері)?\n\nОдин раз завантажиться ~${wp.sizeMB} МБ — краще через Wi‑Fi. Потім голос працює з пам’яті пристрою, текст нікуди не надсилається.\n\n«Скасувати» — читати системним голосом.`);
+        if (!ok) return false;
+        await browser.storage.local.set({ webVoiceOk: true });
+      }
+    }
+    try {
+      await wp.load((pct) => { if (run === state.runId) { state.loadPct = pct; updateUI(); } });
+      state.loadPct = null;
+      return true;
+    } catch (e) {
+      state.loadPct = null;
+      console.warn('UU Helper web-piper:', e);
+      UUH.toast('Не вдалося завантажити голос Тетяни — читаю системним голосом', 'warn', 6000);
+      return false;
+    }
   }
 
   function audioCtx() {
@@ -89,11 +118,17 @@
   function synth(i) {
     if (state.cache.has(i)) return state.cache.get(i);
     const opts = { ...PIPER_BASE, length_scale: +(PIPER_BASE.length_scale / state.rate).toFixed(3) };
-    const p = send({ type: 'uu:piper', op: 'tts', text: state.queue[i], opts }).then(async (r) => {
-      if (!r || !r.ok) throw new Error('piper');
-      const buf = await audioCtx().decodeAudioData(b64ToBuf(r.b64));
-      return normalizeBuffer(buf);
-    });
+    const p = state.engine === 'web'
+      ? UUH.webPiper.synth(state.queue[i], opts).then(({ pcm, sampleRate }) => {
+        const buf = audioCtx().createBuffer(1, Math.max(1, pcm.length), sampleRate);
+        buf.getChannelData(0).set(pcm);
+        return normalizeBuffer(buf);
+      })
+      : send({ type: 'uu:piper', op: 'tts', text: state.queue[i], opts }).then(async (r) => {
+        if (!r || !r.ok) throw new Error('piper');
+        const buf = await audioCtx().decodeAudioData(b64ToBuf(r.b64));
+        return normalizeBuffer(buf);
+      });
     state.cache.set(i, p);
     return p;
   }
@@ -109,11 +144,12 @@
         // Piper перестав відповідати — продовжуємо системним голосом
         if (run !== state.runId) return;
         state.engine = 'browser';
-        UUH.toast('Piper не відповідає — читаю системним голосом', 'warn');
+        UUH.toast(state.engine === 'web' ? 'Голос Тетяни не спрацював — читаю системним голосом' : 'Piper не відповідає — читаю системним голосом', 'warn');
         return playBrowser(run);
       }
-      // наперед готуємо 2 наступні шматки
-      for (let k = 1; k <= 2; k++) if (i + k < state.queue.length) synth(i + k).catch(() => {});
+      // наперед готуємо наступні шматки (у браузері — по одному, щоб не перевантажувати телефон)
+      const ahead = state.engine === 'web' ? 1 : 2;
+      for (let k = 1; k <= ahead; k++) if (i + k < state.queue.length) synth(i + k).catch(() => {});
       if (run !== state.runId) return;
       await new Promise((resolve) => {
         const src = state.ctx.createBufferSource();
@@ -160,9 +196,11 @@
 
   /* ---------- Керування ---------- */
   async function play() {
+    // iPad/iPhone: звук дозволено вмикати лише прямо в момент натискання — розблоковуємо одразу
+    try { const c = audioCtx(); if (c.state !== 'running') c.resume(); } catch (_) {}
     if (state.status === 'paused') {
       state.status = 'playing';
-      if (state.engine === 'piper' && state.ctx) await state.ctx.resume();
+      if (neural() && state.ctx) await state.ctx.resume();
       else if (window.speechSynthesis) {
         speechSynthesis.resume();
         setTimeout(() => { if (state.status === 'playing' && !speechSynthesis.speaking) state.browserNext?.(); }, 300);
@@ -178,7 +216,14 @@
     const run = ++state.runId;
     updateUI();
     if (state.engine === null) await detectEngine();
-    if (state.engine === 'piper') {
+    if (state.engine === 'web') {
+      state.loadPct = (await UUH.webPiper.isCached()) ? null : 0;
+      if (!(await prepareWeb(run))) state.engine = 'browser';
+      // у браузері — коротші шматки: перший звук з’являється за кілька секунд
+      else state.queue = UUH.ttsChunk(UUH.ttsNormalize(raw), 150);
+    }
+    if (run !== state.runId) return;
+    if (neural()) {
       audioCtx();
       await state.ctx.resume();
       playPiper(run);
@@ -191,13 +236,14 @@
   async function pause() {
     if (state.status !== 'playing') return;
     state.status = 'paused';
-    if (state.engine === 'piper' && state.ctx) await state.ctx.suspend();
+    if (neural() && state.ctx) await state.ctx.suspend();
     else if (window.speechSynthesis) speechSynthesis.pause();
     updateUI();
   }
 
   function stop() {
     state.runId++;
+    state.loadPct = null;
     state.status = 'idle';
     state.index = 0;
     state.cache.clear();
@@ -218,7 +264,7 @@
     state.index = target;
     state.status = 'playing';
     const run = state.runId;
-    if (state.engine === 'piper') {
+    if (neural()) {
       state.ctx.resume().then(() => playPiper(run));
     } else playBrowser(run);
     if (wasPaused) updateUI();
@@ -238,9 +284,11 @@
     ui.pause.disabled = !playing;
     ui.stop.disabled = state.status === 'idle';
     ui.prev.disabled = ui.next.disabled = state.status === 'idle';
-    ui.engine.textContent = state.engine === 'piper' ? 'Голос: Тетяна (Piper)' : state.engine === 'browser' ? 'Голос: системний' : '';
+    ui.engine.textContent = state.engine === 'piper' ? 'Голос: Тетяна (Piper)' : state.engine === 'web' ? 'Голос: Тетяна (Piper у браузері)' : state.engine === 'browser' ? 'Голос: системний' : '';
     const total = state.queue.length;
-    ui.status.textContent = state.status === 'idle' ? '' : `${state.status === 'paused' ? 'Пауза' : 'Читаю'} · ${Math.min(state.index + 1, total)} / ${total}`;
+    ui.status.textContent = state.loadPct != null && state.status !== 'idle'
+      ? `Завантажую голос: ${state.loadPct}% (лише перший раз)`
+      : state.status === 'idle' ? '' : `${state.status === 'paused' ? 'Пауза' : 'Читаю'} · ${Math.min(state.index + 1, total)} / ${total}`;
     ui.caption.textContent = state.status === 'idle' ? '' : state.queue[state.index] || '';
     ui.caption.hidden = state.status === 'idle';
   }

@@ -218,11 +218,65 @@ async function loadDeadlines() {
   }
 }
 
+/* ---------- Мої тести (сканування робить вкладка порталу — там ваша сесія) ---------- */
+const QUIZ_LABEL = { continue: 'Не завершено', todo: 'Треба пройти', soon: 'Ще не відкрито', unknown: 'Перевірте' };
+function renderQuizzes(r) {
+  const box = $('#quizzes');
+  box.replaceChildren();
+  const p = (text, cls = 'muted') => box.append(Object.assign(document.createElement('p'), { className: cls, textContent: text }));
+  if (!r) return p('Відкрийте портал (особистий кабінет) — тести знайдуться автоматично. Або натисніть ↻.');
+  if (r.error === 'noportal') return p('Відкрийте будь-яку сторінку порталу й натисніть ↻.');
+  if (r.error) return p(r.error === 'login' ? 'Увійдіть на портал.' : 'Не вдалося перевірити курси.', 'error');
+  const order = { continue: 0, todo: 1, soon: 2, unknown: 3 };
+  const list = (r.quizzes || []).filter((q) => q.status in order)
+    .sort((a, b) => order[a.status] - order[b.status] || (a.closeTs || Infinity) - (b.closeTs || Infinity));
+  const todo = list.filter((q) => q.status === 'todo' || q.status === 'continue').length;
+  p(`Треба пройти: ${todo} · усього тестів: ${(r.quizzes || []).length}`);
+  if (!list.length) return;
+  const ul = document.createElement('ul');
+  ul.className = 'dl-list';
+  for (const q of list.slice(0, 15)) {
+    const li = document.createElement('li');
+    li.className = 'dl-item';
+    const a = Object.assign(document.createElement('a'), { className: 'dl-link', href: q.url || `${ORIGIN}/my/`, target: '_blank', rel: 'noopener' });
+    const name = Object.assign(document.createElement('span'), { className: 'dl-name', textContent: q.name });
+    if (q.status === 'continue' || (q.closeTs && q.closeTs - Date.now() < DAY_MS * 2 && q.closeTs > Date.now())) {
+      name.append(Object.assign(document.createElement('span'), { className: 'badge', textContent: q.status === 'continue' ? 'Не завершено' : 'Терміново' }));
+    }
+    const meta = Object.assign(document.createElement('span'), { className: 'dl-meta' });
+    meta.textContent = [QUIZ_LABEL[q.status], q.course, q.closeTs ? `до ${fmtDate.format(new Date(q.closeTs))}` : ''].filter(Boolean).join(' · ');
+    a.append(name, meta);
+    li.append(a);
+    ul.append(li);
+  }
+  box.append(ul);
+}
+async function loadQuizzes(force) {
+  const btn = $('#quiz-refresh');
+  if (!force) renderQuizzes((await browser.storage.local.get('quizScan')).quizScan || null);
+  if (!force) return;
+  btn.classList.add('spin');
+  $('#quizzes').replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Перевіряю всі курси… це може зайняти хвилину.' }));
+  try {
+    const tabs = await browser.tabs.query({ url: `${ORIGIN}/*` }).catch(() => []);
+    let r = null;
+    for (const tab of tabs) {
+      r = await browser.tabs.sendMessage(tab.id, { type: 'uu:quizzes', force: true }).catch(() => null);
+      if (r) break;
+    }
+    renderQuizzes(r || { error: 'noportal' });
+  } finally {
+    btn.classList.remove('spin');
+  }
+}
+
 (async () => {
   await initToggles();
   await initFollowLinks();
   initLogin();
   $('#refresh').addEventListener('click', loadDeadlines);
+  $('#quiz-refresh').addEventListener('click', () => loadQuizzes(true));
+  loadQuizzes(false);
   if (await ensurePermission()) loadDeadlines();
   else showMessage('Надайте доступ до сайту, щоб бачити дедлайни.');
 })();

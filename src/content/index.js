@@ -18,6 +18,7 @@
     await safe('cleaner', UUH.initCleaner);
     await safe('quiz', UUH.initQuizGuard);
     await safe('courses', UUH.initCourses);
+    if (UUH.initQuizzes) await safe('quizzes', UUH.initQuizzes);
     await safe('tts', UUH.initTTS);
     await safe('session', UUH.initSessionKeeper);
     await safe('autologin', UUH.initAutoLogin);
@@ -42,6 +43,10 @@
     if (msg && msg.type === 'uu:setting') apply(msg.key, msg.value);
     if (msg && msg.type === 'uu:deadlines' && sender.id === browser.runtime.id) {
       globalThis.UUDeadlines.load().then(sendResponse, () => sendResponse({ error: 'network' }));
+      return true;
+    }
+    if (msg && msg.type === 'uu:quizzes' && sender.id === browser.runtime.id) {
+      UUH.getQuizzes({ force: !!msg.force }).then(sendResponse, () => sendResponse({ error: 'network' }));
       return true;
     }
   });
