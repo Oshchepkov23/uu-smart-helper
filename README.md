@@ -41,7 +41,7 @@
 3. На порталі торкніться адресного рядка → оберіть закладку `UU`.
 
 ```
-javascript:(function(){if(window.__uuHelperLoaded)return;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Oshchepkov23/uu-smart-helper@d3010f33f592781021a210c524e621931ce44582/uu-smart-helper.user.js';s.integrity='sha384-Z2AmnH5FHFmAkhAwY45jIdFla9NwyMJMyyuLt2+OaqG9Y4AhEb/unrQRaPc+XL7O';s.crossOrigin='anonymous';s.onerror=function(){alert('UU: не вдалося завантажити скрипт')};document.documentElement.appendChild(s)})();
+javascript:(function(){if(window.__uuHelperLoaded)return;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/Oshchepkov23/uu-smart-helper@a343510942ff0726f756ac3302e6de42a2fe32bf/uu-smart-helper.user.js';s.integrity='sha384-Ko+J0SFJzD0Rh+spoE2SN7lLhibLUzuvGZwFBh5aKfgk98aiVSV9Tx4J8hZO4FRl';s.crossOrigin='anonymous';s.onerror=function(){alert('UU: не вдалося завантажити скрипт')};document.documentElement.appendChild(s)})();
 ```
 
 Голос Тетяни на планшеті/телефоні завантажується один раз (~145 МБ, краще через Wi‑Fi)
