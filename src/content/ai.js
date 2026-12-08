@@ -168,6 +168,7 @@
     if (!res.ok) {
       const msg = j?.error?.message || j?.message || t.slice(0, 300);
       const err = new Error(res.status === 401 || res.status === 403 ? `Ключ не підходить (${res.status}): ${msg}` : res.status === 429 ? `Забагато запитів або закінчився ліміт (429): ${msg}` : `${res.status}: ${msg}`);
+      err.status = res.status;
       throw err;
     }
     return j;
@@ -315,7 +316,7 @@
     render();
     for (let step = 0; step <= MAX_TOOL_STEPS; step++) {
       if (st.stopFlag) break;
-      const reply = await API[provider].send({ key, model, history: st.chat.messages });
+      const reply = await sendWithRetry(provider, key, model, st.chat.messages);
       st.chat.messages.push({ role: 'assistant', text: reply.text, calls: reply.calls, raw: reply.raw });
       render();
       if (!reply.calls.length || st.stopFlag) break;
@@ -339,6 +340,39 @@
     }
     await saveChat();
   }
+  /* Перевантаження (503/500) і ліміти (429): повтор, потім запасна модель */
+  async function sendWithRetry(provider, key, model, history) {
+    const delays = [2000, 5000];
+    let cur = model;
+    const tried = new Set([cur]);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await API[provider].send({ key, model: cur, history });
+      } catch (e) {
+        if (st.stopFlag || !e.status) throw e;
+        const busy = [500, 502, 503, 504].includes(e.status);
+        if (busy && attempt < delays.length) {
+          st.note = `Сервер ${PROVIDERS[provider].name} перевантажений — повторюю (${attempt + 1})…`; render();
+          await new Promise((r) => setTimeout(r, delays[attempt]));
+          continue;
+        }
+        if (busy || e.status === 429) {
+          const list = (st.cfg.modelLists?.[provider] || []).filter((m) => !tried.has(m));
+          const alt = provider === 'gemini'
+            ? list.find((m) => /flash-lite$/.test(m)) || list.find((m) => /flash$/.test(m)) || list[0]
+            : provider === 'openai' ? list.find((m) => /luna|mini/.test(m)) : list.find((m) => /haiku|sonnet/.test(m));
+          if (alt && tried.size < 4) {
+            tried.add(alt);
+            st.chat.messages.push({ role: 'note', text: `Модель ${cur} зараз перевантажена — відповідає ${alt}.` });
+            cur = alt; attempt = -1; render();
+            continue;
+          }
+        }
+        throw e;
+      } finally { st.note = null; }
+    }
+  }
+
   const stepLabel = (c) => ({
     list_courses: 'Дивлюсь список ваших курсів',
     open_course: `Відкриваю курс ${c.args?.course_id || ''}`,
@@ -427,11 +461,13 @@
     for (const m of msgs) {
       if (m.role === 'user' && !m.text.startsWith('Досить переглядати')) {
         ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--me' }, [m.text, ...(m.files || []).map((f) => el('span', { class: 'uu-ai__file' }, '📎 ' + f.name))]));
+      } else if (m.role === 'note') {
+        ui.list.append(el('div', { class: 'uu-ai__step' }, 'ℹ️ ' + m.text));
       } else if (m.role === 'assistant') {
         if (m.text) {
           const body = el('div', { class: 'uu-ai__md' });
           body.innerHTML = UUH.markdownToHtml(m.text); // markdownToHtml екранує весь текст
-          ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--ai' }, [body, msgActions(m.text)]));
+          ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--ai' }, [body, /^(↗|⚠️)/.test(m.text) || m.text.length < 120 ? null : msgActions(m.text)]));
         }
         for (const c of m.calls || []) {
           if (c.name === 'open_for_user') {
@@ -444,7 +480,7 @@
     }
     if (st.busy) {
       const sec = Math.round((Date.now() - st.busySince) / 1000);
-      ui.list.append(el('div', { class: 'uu-ai__step uu-ai__thinking' }, [`${PROVIDERS[st.cfg.provider].name} думає… ${sec} с`, el('button', { type: 'button', class: 'uu-ai__stop', onclick: () => { st.stopFlag = true; try { aborter?.abort(new Error('stop')); } catch (_) {} } }, 'Зупинити')]));
+      ui.list.append(el('div', { class: 'uu-ai__step uu-ai__thinking' }, [st.note || `${PROVIDERS[st.cfg.provider].name} думає… ${sec} с`, el('button', { type: 'button', class: 'uu-ai__stop', onclick: () => { st.stopFlag = true; try { aborter?.abort(new Error('stop')); } catch (_) {} } }, 'Зупинити')]));
     }
     ui.list.scrollTop = ui.list.scrollHeight;
     ui.sendBtn.disabled = st.busy;
@@ -464,6 +500,23 @@
     }
 
     ui.input.value = '';
+    // «відкрий …»: знаходимо й відкриваємо сторінку самі (працює навіть без ключа й коли ШІ перевантажений)
+    let openTarget = null;
+    if (OPEN_RE.test(text)) {
+      st.busy = true; st.note = 'Шукаю на порталі…'; st.busySince = Date.now(); render();
+      try { openTarget = await resolveOpen(text); } catch (_) { openTarget = null; }
+      st.busy = false; st.note = null;
+      if (openTarget && !openTarget.notFound && (!HELP_RE.test(text) || !st.cfg.keys[st.cfg.provider])) {
+        if (st.chat.title === 'Новий чат') st.chat.title = text.slice(0, 60);
+        st.chat.messages.push({ role: 'user', text });
+        return navigateTo(openTarget);
+      }
+      if (openTarget?.notFound && !st.cfg.keys[st.cfg.provider]) {
+        st.chat.messages.push({ role: 'user', text }, { role: 'assistant', text: 'Не знайшов такого курсу серед ваших. Напишіть назву точніше (як у «Мої курси»).' });
+        await saveChat(); return render();
+      }
+      if (openTarget?.notFound) openTarget = null;
+    }
     const files = st.pending.splice(0);
     renderChips();
     st.busy = true; st.stopFlag = false; st.busySince = Date.now();
@@ -480,6 +533,10 @@
       st.busy = false;
       render();
     }
+    // відповідь є — тепер відкриваємо те, що просили (чат відновиться на новій сторінці)
+    const pending = openTarget || (st.chat.opens || []).slice(-1)[0];
+    st.chat.opens = [];
+    if (pending && OPEN_RE.test(text) && pending.url !== location.href) navigateTo({ kind: pending.kind || 'сторінку', ...pending });
   }
   function quick(t) { ui.input.value = t; send(); }
 
@@ -560,6 +617,70 @@
     );
   }
 
+  /* ---------- «Відкрий …» — відкриваємо сторінку самі, навіть без ШІ ---------- */
+  const OPEN_RE = /^\s*(відкрий(те)?|відкрити|открой(те)?|открыть|покажи|перейди|зайди( в| на)?|open)(?=[\s,:]|$)/i;
+  const HELP_RE = /(допоможи|помоги|реши|розв.?яжи|виконай|выполни|зроби|сделай|поясни|объясни|напиши|оформ|склади|составь|перевір|проверь|help)/i;
+  const STOP = new Set(['курс', 'курсу', 'предмет', 'дисципліна', 'дисципліну', 'з', 'із', 'по', 'та', 'і', 'й', 'и', 'в', 'у', 'на', 'мені', 'мне', 'будь', 'ласка', 'пожалуйста', 'мою', 'мій', 'мой']);
+  const KIND = [
+    { re: /(завдан|задач|задани|практич|лаб|самост|контрольн|есе|реферат)/i, types: ['assign', 'quiz', 'workshop'] },
+    { re: /(лекці|лекци|тем[аиу]|матеріал|конспект)/i, types: ['page', 'resource', 'book', 'url', 'folder'] },
+    { re: /(тест|модульн|залік|зачет)/i, types: ['quiz'] }
+  ];
+  const words = (s) => UUH.normalize(s).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w.length > 1 && !STOP.has(w));
+  const scoreName = (q, name) => q.reduce((a, w) => a + (UUH.fuzzyMatch(w, name) ? 1 : 0), 0);
+
+  async function resolveOpen(text) {
+    const m = text.match(OPEN_RE);
+    if (!m) return null;
+    let rest = text.slice(m[0].length).split(/[—–\-]{1,2}\s*(?=допоможи|помоги|реши|виконай|зроби|сделай|поясни)|[.!?]\s/i)[0];
+    rest = rest.replace(HELP_RE, ' ').replace(/[,;]+/g, ' ');
+    // «практичне 5», «завдання №3», «лекція 2»
+    const actM = rest.match(/(?<![\p{L}])(завдан\S*|задач\S*|задани\S*|практичн\S*|лаб\S*|лекці\S*|лекци\S*|тест\S*|тем[аиу]\S*|занятт\S*|модульн\S*|контрольн\S*)\s*(?:робот\S*\s*|занятт\S*\s*)?(?:№\s*)?(\d+)?/iu);
+    const coursePart = actM ? rest.slice(0, actM.index) + ' ' + rest.slice(actM.index + actM[0].length) : rest;
+    const q = words(coursePart);
+    const courses = await globalThis.UUQuizzes.getCourses();
+    let best = null, bestScore = 0;
+    for (const c of courses) {
+      const sc = scoreName(q, c.name);
+      if (sc > bestScore) { best = c; bestScore = sc; }
+    }
+    const inCourse = /\/course\/view\.php/.test(location.pathname) ? new URL(location.href).searchParams.get('id') : null;
+    if (!best || bestScore < Math.max(1, Math.ceil(q.length * 0.5))) {
+      if (!(actM && inCourse)) return q.length ? { notFound: true } : null;
+      best = courses.find((c) => c.id === inCourse) || { id: inCourse, name: 'цей курс' };
+    }
+    const target = { url: `${ORIGIN}/course/view.php?id=${best.id}`, title: best.name, kind: 'курс' };
+    if (!actM) return target;
+    // шукаємо активність у курсі
+    const res = await fetch(target.url, { credentials: 'include' });
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const kind = KIND.find((k) => k.re.test(actM[1]));
+    const num = actM[2];
+    let act = null, actScore = 0;
+    for (const li of doc.querySelectorAll('li.activity')) {
+      const a = li.querySelector('a[href*="/mod/"]');
+      if (!a) continue;
+      const type = (li.className.match(/modtype_(\w+)/) || [])[1] || '';
+      const name = (li.querySelector('.instancename')?.firstChild?.textContent || a.textContent || '').trim();
+      let sc = 0;
+      if (num && new RegExp(`(^|\\D)${num}(\\D|$)`).test(name)) sc += 3;
+      if (UUH.fuzzyMatch(actM[1].slice(0, 6), name)) sc += 2;
+      if (kind && kind.types.includes(type)) sc += 1;
+      if (sc > actScore) { act = { url: a.href, title: name }; actScore = sc; }
+    }
+    if (act && actScore >= (num ? 4 : 3)) return { url: act.url, title: act.title, kind: 'завдання', course: best.name };
+    return { ...target, missed: `${actM[1]} ${num || ''}`.trim() };
+  }
+
+  async function navigateTo(t) {
+    const us = browser.runtime?.id === 'uu-userscript';
+    st.chat.messages.push({ role: 'assistant', text: `↗ Відкриваю ${t.kind === 'курс' ? 'курс ' : ''}«${t.title}»${t.course ? ` (${t.course})` : ''}…${t.missed ? `\n\n«${t.missed}» у цьому курсі не знайшов — відкриваю сам курс.` : ''}${us ? '\n\nПісля переходу торкніться закладки UU — чат відкриється знову.' : ''}` });
+    st.chat.restore = Date.now();
+    await saveChat();
+    render();
+    setTimeout(() => { location.href = t.url; }, 700);
+  }
+
   /* ---------- Налаштування ---------- */
 
   function openSettings() {
@@ -583,6 +704,7 @@
         for (const m of list.length ? list : [def]) modelSel.append(el('option', { value: m, selected: m === def }, m));
         st.cfg.keys[p] = key;
         st.cfg.models[p] = def;
+        st.cfg.modelLists = { ...(st.cfg.modelLists || {}), [p]: list };
         await saveCfg();
         status.textContent = `✅ Ключ працює. Моделей: ${list.length}.`;
         renderHead(); render();
