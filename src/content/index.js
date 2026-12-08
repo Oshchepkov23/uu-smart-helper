@@ -23,6 +23,7 @@
     await safe('session', UUH.initSessionKeeper);
     await safe('autologin', UUH.initAutoLogin);
     await safe('live', UUH.initLive);
+    if (UUH.initAI) await safe('ai', UUH.initAI);
     if (UUH.initPanel) await safe('panel', UUH.initPanel);
   })();
 

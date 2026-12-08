@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "UU Smart Helper — Портал Університету Україна",
   "short_name": "UU Helper",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Зручний інтерфейс vo.uu.edu.ua для ПК і смартфонів: темна тема, закріплення курсів, захист тестів, дедлайни; темна тема й озвучування також на сайтах університету та на сторінках, куди веде портал.",
   "permissions": [
     "alarms",
@@ -66,6 +66,8 @@
         "content/session.js",
         "content/autologin.js",
         "content/live.js",
+        "content/ai-files.js",
+        "content/ai.js",
         "content/index.js"
       ],
       "css": [

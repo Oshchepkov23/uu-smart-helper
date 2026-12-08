@@ -160,5 +160,5 @@
     }
   }
 
-  globalThis.UUQuizzes = { scan, inspectQuiz, scanCourse, parseUkDate };
+  globalThis.UUQuizzes = { scan, inspectQuiz, scanCourse, parseUkDate, getCourses };
 })();
