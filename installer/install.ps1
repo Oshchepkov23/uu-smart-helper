@@ -200,11 +200,40 @@ try { Install-Piper } catch {
 
 # ---------- 5. Інструкція ----------
 Say ''
+$autoUpdated = $false
 if ($wasInstalled) {
   Say '  ОНОВЛЕННЯ. Файли замінено новою версією.' 'Cyan'
-  Step 1 'Відкриється сторінка розширень браузера.'
-  Step 2 'На картці «UU Smart Helper» натисніть кнопку оновлення (круглу стрілку).'
-  Step 3 'Оновіть вкладки порталу (F5). Готово.'
+  Say '  Налаштування, автовхід, темна тема і закріплені курси збережені.' 'Green'
+  $procName = if ($browser) { [IO.Path]::GetFileNameWithoutExtension($browser.Exe) } else { $null }
+  $running = if ($procName) { @(Get-Process -Name $procName -ErrorAction SilentlyContinue) } else { @() }
+  if ($browser -and $running.Count -eq 0) {
+    # Браузер закритий: при наступному запуску він сам візьме нову версію
+    $autoUpdated = $true
+    Say '  Браузер закритий — нова версія увімкнеться сама при наступному запуску.' 'Green'
+  } elseif ($browser) {
+    Say ''
+    Say "  Щоб оновлення увімкнулось, $($browser.Name) треба перезапустити." 'Cyan'
+    Say '  Вкладки відкриються знову (відновлення сесії).' 'Gray'
+    $ans = Read-Host '  Перезапустити зараз? Натисніть Enter (так) або N (ні)'
+    if ($ans -notmatch '^[NnНн]') {
+      foreach ($p in $running) { try { $null = $p.CloseMainWindow() } catch {} }
+      for ($i = 0; $i -lt 20 -and @(Get-Process -Name $procName -ErrorAction SilentlyContinue).Count -gt 0; $i++) { Start-Sleep -Milliseconds 500 }
+      Get-Process -Name $procName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      Start-Sleep -Seconds 1
+      try {
+        Start-Process -FilePath $browser.Exe -ArgumentList '--restore-last-session'
+        Start-Sleep -Seconds 2
+        Start-Process -FilePath $browser.Exe -ArgumentList '--app=https://vo.uu.edu.ua/my/ --start-maximized'
+        $autoUpdated = $true
+        Say '  [OK] Браузер перезапущено з новою версією.' 'Green'
+      } catch { Say "  Не вдалося запустити браузер: $($_.Exception.Message)" 'Yellow' }
+    }
+  }
+  if (-not $autoUpdated) {
+    Step 1 'Відкриється сторінка розширень браузера.'
+    Step 2 'На картці «UU Smart Helper» натисніть кнопку оновлення (круглу стрілку).'
+    Step 3 'Оновіть вкладки порталу (F5). Готово.'
+  }
 } else {
   Say '  Залишилось 3 кліки в браузері (автоматично браузер цього не дозволяє):' 'Cyan'
   Step 0 'Якщо відкрилась порожня вкладка — введіть в адресному рядку chrome://extensions і Enter.'
@@ -228,13 +257,13 @@ if ($shortcutMade) {
 Say ''
 Say '  ВАЖЛИВО: не видаляйте й не переносьте цю папку — браузер бере розширення звідти.' 'Yellow'
 
-if ($browser) {
+if ($browser -and -not $autoUpdated) {
   Say ''
   Say "  Відкриваю $($browser.Name)…" 'Gray'
   try { Start-Process -FilePath $browser.Exe -ArgumentList $browser.Url } catch {
     Say "  Не вдалося відкрити автоматично. Введіть в адресному рядку: $($browser.Url)" 'Yellow'
   }
-} else {
+} elseif (-not $browser) {
   Say ''
   Say '  Chrome / Edge / Brave / Opera не знайдено.' 'Yellow'
   Say '  Відкрийте свій браузер і введіть в адресному рядку: chrome://extensions (Edge: edge://extensions)' 'Yellow'
