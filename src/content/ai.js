@@ -359,10 +359,11 @@
         el('button', { type: 'button', class: 'uu-ai__icon', title: 'Налаштування', 'aria-label': 'Налаштування ШІ', onclick: openSettings }, '⚙'),
         el('button', { type: 'button', class: 'uu-ai__icon', title: 'Закрити', 'aria-label': 'Закрити', onclick: toggle }, '✕')
       ]),
-      ui.settings, ui.history, ui.list,
+      ui.settings, ui.history, (ui.acc = el('div', { class: 'uu-ai__settings', hidden: true })), ui.list,
       el('div', { class: 'uu-ai__quick' }, [
         el('button', { type: 'button', onclick: () => quick('Прочитай цю сторінку і допоможи з тим, що тут треба зробити.') }, '📄 Ця сторінка'),
-        el('button', { type: 'button', onclick: () => quick('Знайди в моїх курсах завдання, які треба здати найближчим часом.') }, '📋 Мої завдання')
+        el('button', { type: 'button', onclick: () => quick('Знайди в моїх курсах завдання, які треба здати найближчим часом.') }, '📋 Мої завдання'),
+        el('button', { type: 'button', class: 'uu-ai__acc', onclick: openAccountMenu }, '↗ У моєму акаунті')
       ]),
       ui.chips,
       el('div', { class: 'uu-ai__bar' }, [
@@ -400,7 +401,7 @@
     const msgs = st.chat?.messages || [];
     if (!msgs.length) {
       ui.list.append(el('div', { class: 'uu-ai__hello' }, [
-        el('p', {}, st.cfg.keys[st.cfg.provider] ? 'Напишіть, що треба: наприклад «відкрий курс з української мови, практичне заняття 5 — допоможи виконати й оформи як треба».' : 'Щоб почати, натисніть ⚙ і вставте ключ (Gemini — безкоштовно).'),
+        el('p', {}, st.cfg.keys[st.cfg.provider] ? 'Напишіть, що треба: наприклад «відкрий курс з української мови, практичне заняття 5 — допоможи виконати й оформи як треба».' : 'Два способи: ⚙ — вхід через Google і безкоштовний ключ Gemini (помічник сам читає портал); або «↗ У моєму акаунті» — завдання з цієї сторінки відкриється у вашому Gemini, ChatGPT чи Claude, де ви вже увійшли.'),
         el('p', { class: 'uu-ai__muted' }, 'Помічник відкриває лише те, що ви назвали; кожен крок видно тут. На портал нічого не надсилає.')
       ]));
     }
@@ -425,6 +426,15 @@
   async function send() {
     const text = ui.input.value.trim();
     if (!text || st.busy) return;
+    if (!st.cfg.keys[st.cfg.provider] && text.length > 200) {
+      // без ключа: вставлену відповідь із вашого ШІ просто оформлюємо у файл
+      ui.input.value = '';
+      st.chat.messages.push({ role: 'assistant', text });
+      if (st.chat.title === 'Новий чат') st.chat.title = text.replace(/^#+\s*/, '').slice(0, 60);
+      await saveChat();
+      return render();
+    }
+
     ui.input.value = '';
     const files = st.pending.splice(0);
     renderChips();
@@ -467,7 +477,59 @@
     return converseRaw(full, files.map((f) => (f.inline ? { name: f.name, mime: f.mime } : f)));
   }
 
+  /* ---------- «У моєму акаунті»: завдання → ваш Gemini / ChatGPT / Claude ---------- */
+  const ACCOUNTS = {
+    gemini: { name: 'Gemini', url: () => 'https://gemini.google.com/app' },
+    openai: { name: 'ChatGPT', url: (q) => (q.length < 1800 ? `https://chatgpt.com/?q=${encodeURIComponent(q)}` : 'https://chatgpt.com/') },
+    anthropic: { name: 'Claude', url: (q) => (q.length < 1800 ? `https://claude.ai/new?q=${encodeURIComponent(q)}` : 'https://claude.ai/new') }
+  };
+  function buildAccountPrompt() {
+    const ask = ui.input.value.trim() || 'Допоможи виконати це завдання і оформи так, як вимагає викладач. Коротко поясни хід рішення.';
+    const onActivity = /\/mod\//.test(location.pathname);
+    const files = fileLinks(document);
+    const title = clean(document.querySelector('#region-main h2, .page-header-headings h1, h1')?.textContent);
+    const course = clean(document.querySelector('.breadcrumb a[href*="/course/view.php"]')?.textContent);
+    const body = onActivity ? pageText(document).slice(0, 12000) : '';
+    return [
+      ask,
+      course && `Курс: ${course}`,
+      title && `Завдання: ${title}`,
+      body && `Текст завдання з порталу vo.uu.edu.ua:\n«\n${body}\n»`,
+      files.length ? `До завдання прикріплені файли (додам їх окремо): ${files.map((f) => f.name).join(', ')}` : '',
+      'Якщо потрібен файл (Word/PDF), подай готову роботу повністю з заголовками й абзацами.'
+    ].filter(Boolean).join('\n\n');
+  }
+  function openAccountMenu() {
+    ui.settings.hidden = true; ui.history.hidden = true;
+    ui.acc.hidden = !ui.acc.hidden;
+    if (ui.acc.hidden) return;
+    ui.acc.textContent = '';
+    const files = fileLinks(document);
+    ui.acc.append(
+      el('h4', {}, 'Відкрити у вашому акаунті'),
+      el('p', { class: 'uu-ai__muted' }, 'Текст завдання з цієї сторінки (і ваше повідомлення з поля нижче, якщо є) скопіюється, і відкриється ваш ШІ, де ви вже увійшли. Чат збережеться у вашому акаунті.'),
+      el('div', { class: 'uu-ai__row' }, Object.entries(ACCOUNTS).map(([k, a]) => el('button', { type: 'button', class: 'uu-ai__btn', onclick: () => {
+        // усе синхронно в момент натискання: iPad дозволяє копіювати й відкривати вікна лише так
+        const q = buildAccountPrompt();
+        let copied = true;
+        try { navigator.clipboard.writeText(q).catch(() => {}); } catch (_) { copied = false; }
+        const w = window.open(a.url(q), '_blank');
+        ui.acc.querySelector('.uu-ai__accnote')?.remove();
+        ui.acc.append(el('p', { class: 'uu-ai__accnote' }, [
+          `${copied ? '✅ Текст скопійовано. ' : ''}${k === 'gemini' || q.length >= 1800 ? `У ${a.name} утримуйте поле вводу → «Вставити» → надішліть.` : `${a.name} відкриється з уже вписаним запитом.`}`,
+          w ? '' : ' (Дозвольте спливаючі вікна для порталу.)'
+        ]));
+      } }, `↗ ${a.name}`))),
+      files.length ? el('div', {}, [
+        el('p', { class: 'uu-ai__muted' }, 'Файли завдання — завантажте й прикріпіть у чаті ШІ (скріпка):'),
+        ...files.map((f) => el('a', { class: 'uu-ai__flink', href: f.url, target: '_blank', rel: 'noopener', download: '' }, '⬇ ' + f.name))
+      ]) : el('p', { class: 'uu-ai__muted' }, /\/mod\//.test(location.pathname) ? 'Файлів на цій сторінці немає.' : 'Порада: спершу відкрийте сторінку потрібного завдання на порталі.'),
+      el('p', { class: 'uu-ai__muted' }, 'Готову відповідь з вашого ШІ можна вставити сюди в поле нижче й надіслати — тут з’являться кнопки ⬇ Word / PDF / «У поле відповіді».')
+    );
+  }
+
   /* ---------- Налаштування ---------- */
+
   function openSettings() {
     ui.history.hidden = true;
     ui.settings.hidden = !ui.settings.hidden;
@@ -499,8 +561,16 @@
     modelSel.addEventListener('change', async () => { st.cfg.models[p] = modelSel.value; await saveCfg(); renderHead(); });
     ui.settings.append(
       el('h4', {}, `Підключення: ${info.name}`),
-      el('p', { class: 'uu-ai__muted' }, ['Отримати ключ: ', el('a', { href: info.keyUrl, target: '_blank', rel: 'noopener' }, info.keyUrl.replace('https://', ''))]),
+      p === 'gemini' ? el('ol', { class: 'uu-ai__steps' }, [
+        el('li', {}, ['Натисніть ', el('a', { class: 'uu-ai__btn uu-ai__btn--link', href: info.keyUrl, target: '_blank', rel: 'noopener' }, 'Увійти через Google'), ' — відкриється Google AI Studio з вашим Google-акаунтом.']),
+        el('li', {}, 'Натисніть «Create API key» (Створити ключ) і «Copy».'),
+        el('li', {}, 'Поверніться сюди й натисніть «Вставити ключ».')
+      ]) : el('p', { class: 'uu-ai__muted' }, ['Отримати ключ (вхід у ваш акаунт): ', el('a', { href: info.keyUrl, target: '_blank', rel: 'noopener' }, info.keyUrl.replace('https://', ''))]),
       keyIn,
+      el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => {
+        try { keyIn.value = (await navigator.clipboard.readText()).trim(); check(); } catch (_) { status.textContent = 'Утримуйте поле вище → «Вставити».'; keyIn.focus(); }
+      } }, '📋 Вставити ключ'),
+
       el('div', { class: 'uu-ai__row' }, [
         el('button', { type: 'button', class: 'uu-ai__btn', onclick: check }, 'Зберегти й перевірити'),
         el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => { delete st.cfg.keys[p]; await saveCfg(); keyIn.value = ''; status.textContent = 'Ключ видалено.'; renderHead(); } }, 'Видалити ключ')

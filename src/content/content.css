@@ -587,3 +587,10 @@ html:not(.uu-dark-mode) .uu-ai { background: #fff; color: #1f2937; border-color:
 .uu-ai__send:disabled { opacity: .5; }
 @media (max-width: 768px) { .uu-ai { width: 100vw; border-right: none; } }
 @media (min-width: 900px) { html.uu-ai-open body { margin-left: 480px; } }
+
+.uu-ai__steps { margin: 6px 0 8px 20px; padding: 0; }
+.uu-ai__steps li { margin: 6px 0; }
+.uu-ai__btn--link { display: inline-block; text-decoration: none !important; color: #fff !important; padding: 6px 12px; }
+.uu-ai__acc { border-color: #8e7dff !important; }
+.uu-ai__accnote { margin: 8px 0; font-weight: 600; }
+.uu-ai__flink { display: block; margin: 4px 0; color: #64b5f6 !important; font-size: 16px; }
