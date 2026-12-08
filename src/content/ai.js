@@ -536,7 +536,8 @@
     // відповідь є — тепер відкриваємо те, що просили (чат відновиться на новій сторінці)
     const pending = openTarget || (st.chat.opens || []).slice(-1)[0];
     st.chat.opens = [];
-    if (pending && OPEN_RE.test(text) && pending.url !== location.href) navigateTo({ kind: pending.kind || 'сторінку', ...pending });
+    const same = (u) => { try { const a = new URL(u), b = new URL(location.href); return a.pathname === b.pathname && a.searchParams.get('id') === b.searchParams.get('id'); } catch (_) { return false; } };
+    if (pending && OPEN_RE.test(text) && !same(pending.url)) navigateTo({ kind: pending.kind || 'сторінку', ...pending });
   }
   function quick(t) { ui.input.value = t; send(); }
 
