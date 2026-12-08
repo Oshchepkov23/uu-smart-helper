@@ -4,7 +4,7 @@ const api = globalThis.browser?.runtime ? globalThis.browser : globalThis.chrome
 const ORIGIN = 'https://vo.uu.edu.ua';
 const KEEP_ALIVE_ALARM = 'uu_keep_alive';
 const KEEP_ALIVE_MINUTES = 8;
-const DEFAULTS = { darkMode: true, cleanMode: true, keepAlive: true, autoRefresh: true, pinnedCourses: [] };
+const DEFAULTS = { darkMode: true, cleanMode: true, keepAlive: true, autoRefresh: true, ttsRate: 1, pinnedCourses: [] };
 
 /* Встановлюємо лише відсутні ключі — оновлення розширення не стирає «Обране». */
 async function ensureDefaults() {
@@ -119,6 +119,11 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== api.runtime.id) return;
   const fromPortal = (sender.url || sender.tab?.url || '').startsWith(ORIGIN);
   const fromExtension = (sender.url || '').startsWith(api.runtime.getURL(''));
+  // Озвучування (тільки локальний Piper) дозволене й «Супутнику» на інших сайтах; паролі — ні
+  if (msg?.type === 'uu:piper' && !fromPortal && !fromExtension) {
+    piper(msg).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e?.message || e) }));
+    return true;
+  }
   if (!fromPortal && !fromExtension) return;
 
   const handle = async () => {
@@ -162,6 +167,8 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         if (!fromExtension || !msg.username || !msg.password) return { ok: false };
         await saveCreds(msg.username.trim(), msg.password);
         return { ok: true, loggedIn: await backgroundLogin() };
+      case 'uu:piper':
+        return piper(msg);
       case 'uu:creds-clear':
         if (!fromExtension) return { ok: false };
         await clearCreds();
@@ -174,6 +181,33 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   handle().then((r) => sendResponse(r), () => sendResponse(null));
   return true;
 });
+
+/* =================== Piper TTS (локальний сервер на цьому ПК) =================== */
+const PIPER = 'http://127.0.0.1:59125';
+function bufToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function piper(msg) {
+  try {
+    if (msg.op === 'health') {
+      const r = await fetch(`${PIPER}/health`, { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+      return r.ok ? { ok: true, ...(await r.json()) } : { ok: false };
+    }
+    const r = await fetch(`${PIPER}/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ text: String(msg.text || '').slice(0, 2000) }, ...['length_scale', 'noise_scale', 'noise_w', 'sentence_silence'].filter((k) => Number.isFinite(msg.opts?.[k])).map((k) => ({ [k]: msg.opts[k] })))),
+      signal: AbortSignal.timeout(60000)
+    });
+    if (!r.ok) return { ok: false, status: r.status };
+    return { ok: true, b64: bufToB64(await r.arrayBuffer()) };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message || e) };
+  }
+}
 
 /* =================== Keep-Alive =================== */
 async function touchSession() {
@@ -241,7 +275,7 @@ async function followEnabled() {
 async function injectCompanion(tabId) {
   try {
     await api.scripting.insertCSS({ target: { tabId }, files: ['companion/companion.css'] });
-    await api.scripting.executeScript({ target: { tabId }, files: ['shared/api.js', 'companion/companion.js'] });
+    await api.scripting.executeScript({ target: { tabId }, files: ['shared/api.js', 'content/tts-normalize.js', 'companion/companion.js'] });
   } catch (_) { /* сторінка браузера, магазин розширень, PDF-переглядач тощо — туди вставляти не можна */ }
 }
 

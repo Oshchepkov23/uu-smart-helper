@@ -4,7 +4,7 @@ ROOT=Path(__file__).resolve().parent.parent; SRC=ROOT/'src'; US=ROOT/'userscript
 ver=json.loads((SRC/'manifest.json').read_text(encoding='utf-8'))['version']
 rd=lambda p: Path(p).read_text(encoding='utf-8')
 css=rd(SRC/'content/content.css')+rd(US/'panel.css')
-main_parts=['content/utils.js','shared/deadlines.js','content/cleaner.js','content/courses.js','content/quiz-guard.js','content/tts.js','content/session.js','content/autologin.js','content/live.js']
+main_parts=['content/utils.js','shared/deadlines.js','content/cleaner.js','content/courses.js','content/quiz-guard.js','content/tts-normalize.js','content/tts.js','content/session.js','content/autologin.js','content/live.js']
 out=f'''// ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
@@ -35,6 +35,7 @@ if (location.hostname !== 'vo.uu.edu.ua') {{
   cst.textContent = {json.dumps(rd(SRC/'companion/companion.css'), ensure_ascii=False)};
   if (document.documentElement) (document.head || document.documentElement).appendChild(cst);
   else document.addEventListener('DOMContentLoaded', () => document.head.appendChild(cst), {{ once: true }});
+{rd(SRC/'content/tts-normalize.js')}
 {rd(SRC/'companion/companion.js')}
   return;
 }}

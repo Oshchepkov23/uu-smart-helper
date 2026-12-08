@@ -1,156 +1,290 @@
-/* Модуль 5. Озвучування лекцій через нативний speechSynthesis (uk-UA). */
+/* Модуль 5. Озвучування лекцій.
+ * Основний голос — Piper (uk_UA-tetiana-high) через локальний сервер на ПК.
+ * Якщо Piper не запущено (або це iPad) — системний голос speechSynthesis.
+ * Текст перед озвучуванням нормалізується (UUH.ttsNormalize), звук проходить обробку для чіткості. */
 (() => {
   const UUH = window.UUH;
-  const PAGES = ['/mod/page/', '/mod/book/', '/mod/assign/'];
-  const RATES = [1, 1.25, 1.5];
-  const SKIP = 'nav, footer, script, style, noscript, button, .uu-tts, .uu-pinned-widget, .activity-navigation, .navitem, .btn, .sr-only, .visually-hidden, .accesshide, .action-menu, .dropdown-menu, #page-footer, .book_toc, .secondary-navigation';
+  const PAGES = ['/mod/page/', '/mod/book/', '/mod/assign/', '/mod/forum/discuss.php', '/mod/lesson/', '/mod/glossary/'];
+  const RATES = [0.85, 1, 1.15, 1.25, 1.5];
+  const SKIP = 'nav, footer, script, style, noscript, button, select, .uu-tts, .uu-pinned-widget, .activity-navigation, .navitem, .btn, .sr-only, .visually-hidden, .accesshide, .action-menu, .dropdown-menu, #page-footer, .book_toc, .secondary-navigation, .uu-cat-search, .uup, .uup-fab';
 
-  let queue = [];
-  let index = 0;
-  let rate = 1;
-  let voice = null;
-  let state = 'idle'; // idle | playing | paused
+  // Налаштування Piper (як задав користувач): «оксамитова» Тетяна
+  const PIPER_BASE = { length_scale: 1.08, noise_scale: 0.55, noise_w: 0.65, sentence_silence: 0.35 };
 
-  function pickVoice() {
-    const voices = speechSynthesis.getVoices();
-    voice =
-      voices.find((v) => v.lang === 'uk-UA') ||
-      voices.find((v) => v.lang?.toLowerCase().startsWith('uk')) ||
-      null;
-    return voice;
-  }
+  const state = {
+    engine: null,          // 'piper' | 'browser'
+    queue: [],
+    index: 0,
+    status: 'idle',        // idle | playing | paused
+    rate: 1,
+    cache: new Map(),      // index -> Promise<AudioBuffer>
+    ctx: null,
+    chain: null,
+    source: null,
+    voice: null,
+    runId: 0
+  };
+  const ui = {};
 
+  const send = (msg) => browser.runtime.sendMessage(msg).catch(() => null);
+
+  /* ---------- Текст сторінки ---------- */
   function extractText() {
     const main = document.querySelector('#region-main [role="main"]') || document.querySelector('#region-main');
     if (!main) return '';
     const clone = main.cloneNode(true);
     clone.querySelectorAll(SKIP).forEach((n) => n.remove());
-    // Абзаци/заголовки розділяємо крапкою, щоб синтезатор робив паузи
-    clone.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, td, div, br').forEach((n) => n.append(document.createTextNode('. ')));
-    return clone.textContent.replace(/\s+/g, ' ').replace(/(\.\s*){2,}/g, '. ').trim();
+    clone.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, td, th, div, br, tr, dt, dd, blockquote').forEach((n) => n.append(document.createTextNode('. ')));
+    return clone.textContent.replace(/\s+/g, ' ').replace(/(\s*\.\s*){2,}/g, '. ').trim();
   }
 
-  /* Chrome обриває довгі фрази (~15 с) — ріжемо текст на шматки до ~220 символів по реченнях. */
-  function chunk(text, max = 220) {
-    const sentences = text.match(/[^.!?…]+[.!?…]*\s*/g) || [text];
-    const out = [];
-    let cur = '';
-    for (const s of sentences) {
-      if ((cur + s).length > max && cur) {
-        out.push(cur.trim());
-        cur = '';
+  /* ---------- Piper ---------- */
+  async function detectEngine() {
+    const h = await send({ type: 'uu:piper', op: 'health' });
+    state.engine = h && h.ok ? 'piper' : 'browser';
+    return state.engine;
+  }
+
+  function audioCtx() {
+    if (state.ctx) return state.ctx;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    // Обробка для розбірливості: прибрати гул, трохи підняти «присутність» голосу, вирівняти гучність
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80;
+    const presence = ctx.createBiquadFilter(); presence.type = 'peaking'; presence.frequency.value = 3000; presence.Q.value = 0.9; presence.gain.value = 2.5;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 7500; air.gain.value = 1.5;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -22; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.18;
+    const out = ctx.createGain(); out.gain.value = 1.25;
+    hp.connect(presence).connect(air).connect(comp).connect(out).connect(ctx.destination);
+    state.ctx = ctx;
+    state.chain = hp;
+    return ctx;
+  }
+
+  const b64ToBuf = (b64) => {
+    const bin = atob(b64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u.buffer;
+  };
+
+  function normalizeBuffer(buf) {
+    // вирівнювання піку до −1 дБ: тихі й гучні шматки звучать однаково
+    let peak = 0;
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+    }
+    if (peak > 0.001) {
+      const k = 0.89 / peak;
+      for (let c = 0; c < buf.numberOfChannels; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < d.length; i++) d[i] *= k;
       }
-      if (s.length > max) {
-        s.split(/(?<=[,;:])\s+/).forEach((part) => {
-          if ((cur + part).length > max && cur) { out.push(cur.trim()); cur = ''; }
-          cur += part + ' ';
-        });
-      } else cur += s;
     }
-    if (cur.trim()) out.push(cur.trim());
-    return out.filter((s) => /[\p{L}\p{N}]/u.test(s));
+    return buf;
   }
 
-  function speakNext() {
-    if (state !== 'playing') return;
-    if (index >= queue.length) return stop();
-    const u = new SpeechSynthesisUtterance(queue[index]);
-    u.lang = 'uk-UA';
-    if (voice) u.voice = voice;
-    u.rate = rate;
-    u.onend = () => { index++; speakNext(); };
-    u.onerror = (e) => {
-      if (e.error === 'interrupted' || e.error === 'canceled') return;
-      index++;
-      speakNext();
-    };
-    speechSynthesis.speak(u);
-    updateUI();
+  function synth(i) {
+    if (state.cache.has(i)) return state.cache.get(i);
+    const opts = { ...PIPER_BASE, length_scale: +(PIPER_BASE.length_scale / state.rate).toFixed(3) };
+    const p = send({ type: 'uu:piper', op: 'tts', text: state.queue[i], opts }).then(async (r) => {
+      if (!r || !r.ok) throw new Error('piper');
+      const buf = await audioCtx().decodeAudioData(b64ToBuf(r.b64));
+      return normalizeBuffer(buf);
+    });
+    state.cache.set(i, p);
+    return p;
   }
 
-  function play() {
-    if (state === 'paused') {
-      state = 'playing';
-      speechSynthesis.resume();
-      // деякі мобільні браузери не підтримують resume — перезапускаємо поточний шматок
-      setTimeout(() => {
-        if (state === 'playing' && !speechSynthesis.speaking) speakNext();
-      }, 300);
-      return updateUI();
+  async function playPiper(run) {
+    while (run === state.runId && state.index < state.queue.length) {
+      const i = state.index;
+      updateUI();
+      let buf;
+      try {
+        buf = await synth(i);
+      } catch (_) {
+        // Piper перестав відповідати — продовжуємо системним голосом
+        if (run !== state.runId) return;
+        state.engine = 'browser';
+        UUH.toast('Piper не відповідає — читаю системним голосом', 'warn');
+        return playBrowser(run);
+      }
+      // наперед готуємо 2 наступні шматки
+      for (let k = 1; k <= 2; k++) if (i + k < state.queue.length) synth(i + k).catch(() => {});
+      if (run !== state.runId) return;
+      await new Promise((resolve) => {
+        const src = state.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(state.chain);
+        src.onended = resolve;
+        state.source = src;
+        src.start();
+      });
+      state.source = null;
+      if (run !== state.runId) return;
+      state.cache.delete(i);
+      state.index++;
     }
-    const text = extractText();
-    if (!text) return UUH.toast('На сторінці немає тексту для озвучування', 'warn');
+    if (run === state.runId) stop();
+  }
+
+  /* ---------- Системний голос (запасний; на iPad — основний) ---------- */
+  function pickVoice() {
+    const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    state.voice = voices.find((v) => v.lang === 'uk-UA' && /lesya|леся|natalia|ostap|polina/i.test(v.name)) ||
+      voices.find((v) => v.lang === 'uk-UA') || voices.find((v) => v.lang?.toLowerCase().startsWith('uk')) || null;
+    return state.voice;
+  }
+
+  function playBrowser(run) {
+    if (!('speechSynthesis' in window)) return stop();
     pickVoice();
-    if (!voice) UUH.toast('Український голос не знайдено — буде використано стандартний голос системи', 'warn', 6000);
-    queue = chunk(text);
-    index = 0;
-    state = 'playing';
-    speechSynthesis.cancel();
+    const speakNext = () => {
+      if (run !== state.runId || state.status !== 'playing') return;
+      if (state.index >= state.queue.length) return stop();
+      updateUI();
+      const u = new SpeechSynthesisUtterance(state.queue[state.index]);
+      u.lang = 'uk-UA';
+      if (state.voice) u.voice = state.voice;
+      u.rate = 0.95 * state.rate;
+      u.onend = () => { if (run === state.runId) { state.index++; speakNext(); } };
+      u.onerror = (e) => { if (e.error === 'interrupted' || e.error === 'canceled') return; state.index++; speakNext(); };
+      speechSynthesis.speak(u);
+    };
+    state.browserNext = speakNext;
     speakNext();
   }
 
-  function pause() {
-    if (state !== 'playing') return;
-    state = 'paused';
-    speechSynthesis.pause();
+  /* ---------- Керування ---------- */
+  async function play() {
+    if (state.status === 'paused') {
+      state.status = 'playing';
+      if (state.engine === 'piper' && state.ctx) await state.ctx.resume();
+      else if (window.speechSynthesis) {
+        speechSynthesis.resume();
+        setTimeout(() => { if (state.status === 'playing' && !speechSynthesis.speaking) state.browserNext?.(); }, 300);
+      }
+      return updateUI();
+    }
+    const raw = extractText();
+    if (!raw) return UUH.toast('На сторінці немає тексту для озвучування', 'warn');
+    state.queue = UUH.ttsChunk(UUH.ttsNormalize(raw), 260);
+    state.index = 0;
+    state.cache.clear();
+    state.status = 'playing';
+    const run = ++state.runId;
+    updateUI();
+    if (state.engine === null) await detectEngine();
+    if (state.engine === 'piper') {
+      audioCtx();
+      await state.ctx.resume();
+      playPiper(run);
+    } else {
+      if (!pickVoice()) UUH.toast('Український системний голос не знайдено — встановіть Piper або голос «Українська» в налаштуваннях', 'warn', 7000);
+      playBrowser(run);
+    }
+  }
+
+  async function pause() {
+    if (state.status !== 'playing') return;
+    state.status = 'paused';
+    if (state.engine === 'piper' && state.ctx) await state.ctx.suspend();
+    else if (window.speechSynthesis) speechSynthesis.pause();
     updateUI();
   }
 
   function stop() {
-    state = 'idle';
-    index = 0;
-    speechSynthesis.cancel();
+    state.runId++;
+    state.status = 'idle';
+    state.index = 0;
+    state.cache.clear();
+    try { state.source?.stop(); } catch (_) {}
+    state.source = null;
+    if (state.ctx && state.ctx.state === 'suspended') state.ctx.resume();
+    if (window.speechSynthesis) speechSynthesis.cancel();
     updateUI();
   }
 
-  let ui = {};
-  function updateUI() {
-    if (!ui.panel) return;
-    ui.play.disabled = state === 'playing';
-    ui.pause.disabled = state !== 'playing';
-    ui.stop.disabled = state === 'idle';
-    ui.status.textContent =
-      state === 'playing' ? `Читаю… ${Math.min(index + 1, queue.length)}/${queue.length}` :
-      state === 'paused' ? 'Пауза' : '';
+  function seek(delta) {
+    if (state.status === 'idle') return;
+    const target = Math.max(0, Math.min(state.queue.length - 1, state.index + delta));
+    const wasPaused = state.status === 'paused';
+    state.runId++;
+    try { state.source?.stop(); } catch (_) {}
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    state.index = target;
+    state.status = 'playing';
+    const run = state.runId;
+    if (state.engine === 'piper') {
+      state.ctx.resume().then(() => playPiper(run));
+    } else playBrowser(run);
+    if (wasPaused) updateUI();
   }
 
-  function button(label, icon, onclick) {
-    return UUH.el('button', { type: 'button', class: 'uu-tts__btn', onclick, 'aria-label': label }, [
-      UUH.svgIcon(icon, 18),
+  async function setRate(r) {
+    state.rate = r;
+    await browser.storage.local.set({ ttsRate: r });
+    state.cache.clear(); // наступні шматки — з новою швидкістю
+  }
+
+  /* ---------- Інтерфейс ---------- */
+  function updateUI() {
+    if (!ui.panel) return;
+    const playing = state.status === 'playing';
+    ui.play.disabled = playing;
+    ui.pause.disabled = !playing;
+    ui.stop.disabled = state.status === 'idle';
+    ui.prev.disabled = ui.next.disabled = state.status === 'idle';
+    ui.engine.textContent = state.engine === 'piper' ? 'Голос: Тетяна (Piper)' : state.engine === 'browser' ? 'Голос: системний' : '';
+    const total = state.queue.length;
+    ui.status.textContent = state.status === 'idle' ? '' : `${state.status === 'paused' ? 'Пауза' : 'Читаю'} · ${Math.min(state.index + 1, total)} / ${total}`;
+    ui.caption.textContent = state.status === 'idle' ? '' : state.queue[state.index] || '';
+    ui.caption.hidden = state.status === 'idle';
+  }
+
+  function button(label, icon, onclick, cls = '') {
+    return UUH.el('button', { type: 'button', class: `uu-tts__btn ${cls}`, onclick, 'aria-label': label, title: label }, [
+      UUH.svgIcon(icon, 20),
       UUH.el('span', { text: label })
     ]);
   }
 
-  UUH.initTTS = () => {
-    if (!('speechSynthesis' in window)) return;
+  UUH.initTTS = async () => {
     if (!PAGES.some((p) => location.pathname.includes(p))) return;
     const main = document.querySelector('#region-main');
     if (!main || document.querySelector('.uu-tts')) return;
 
-    ui.play = button('Прослухати', UUH.ICONS.play, play);
+    const { ttsRate } = await browser.storage.local.get('ttsRate');
+    state.rate = RATES.includes(+ttsRate) ? +ttsRate : 1;
+
+    ui.play = button('Прослухати', UUH.ICONS.play, play, 'uu-tts__btn--main');
     ui.pause = button('Пауза', UUH.ICONS.pause, pause);
     ui.stop = button('Стоп', UUH.ICONS.stop, stop);
-    ui.rate = UUH.el('select', {
-      class: 'uu-tts__rate',
-      'aria-label': 'Швидкість читання',
-      onchange: (e) => {
-        rate = Number(e.target.value);
-        // нова швидкість — з поточного шматка
-        if (state === 'playing') { speechSynthesis.cancel(); setTimeout(speakNext, 50); }
-      }
-    }, RATES.map((r) => UUH.el('option', { value: r, text: `${r.toFixed(2).replace(/0$/, '')}x` })));
+    ui.prev = button('Назад', ['M11 17l-5-5 5-5', 'M18 17l-5-5 5-5'], () => seek(-1));
+    ui.next = button('Далі', ['M13 17l5-5-5-5', 'M6 17l5-5-5-5'], () => seek(1));
+    ui.rate = UUH.el('select', { class: 'uu-tts__rate', 'aria-label': 'Швидкість читання', onchange: (e) => setRate(+e.target.value) },
+      RATES.map((r) => UUH.el('option', { value: r, text: `${r}x`, selected: r === state.rate })));
+    ui.engine = UUH.el('span', { class: 'uu-tts__engine' });
     ui.status = UUH.el('span', { class: 'uu-tts__status', 'aria-live': 'polite' });
+    ui.caption = UUH.el('p', { class: 'uu-tts__caption', 'aria-live': 'off' });
     ui.panel = UUH.el('div', { class: 'uu-tts', role: 'region', 'aria-label': 'Озвучування лекції' }, [
-      UUH.el('span', { class: 'uu-tts__title' }, [UUH.svgIcon(UUH.ICONS.volume, 18), ' Озвучування']),
-      ui.play, ui.pause, ui.stop, ui.rate, ui.status
+      UUH.el('div', { class: 'uu-tts__row' }, [
+        UUH.el('span', { class: 'uu-tts__title' }, [UUH.svgIcon(UUH.ICONS.volume, 20), ' Озвучування']),
+        ui.play, ui.pause, ui.prev, ui.next, ui.stop, ui.rate
+      ]),
+      UUH.el('div', { class: 'uu-tts__row uu-tts__row--info' }, [ui.engine, ui.status]),
+      ui.caption
     ]);
     main.prepend(ui.panel);
     updateUI();
 
-    speechSynthesis.onvoiceschanged = pickVoice;
-    pickVoice();
-    window.addEventListener('pagehide', () => speechSynthesis.cancel());
+    if (window.speechSynthesis) speechSynthesis.onvoiceschanged = pickVoice;
+    detectEngine().then(updateUI);
+    window.addEventListener('pagehide', stop);
   };
 
-  UUH._tts = { chunk };
+  UUH._tts = { chunk: (t, m) => UUH.ttsChunk(t, m), state };
 })();

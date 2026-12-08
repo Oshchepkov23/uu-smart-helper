@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
-// @version      1.1.0
+// @version      1.2.0
 // @description  Портал vo.uu.edu.ua: темна тема, автовхід, захист тестів, дедлайни, обрані курси, озвучування. Для Safari на iPad (Userscripts) та інших браузерів.
 // @match        https://vo.uu.edu.ua/*
 // @match        https://uu.edu.ua/*
@@ -159,9 +159,175 @@ window.__uuHelperLoaded = true;
    лише «Супутник» — темна тема, озвучування, кнопка «Портал». На iPad: торкніться закладки UU ще раз. ---------- */
 if (location.hostname !== 'vo.uu.edu.ua') {
   const cst = document.createElement('style');
-  cst.textContent = "/* Темна тема «Супутника» для будь-якого сайту: інверсія кольорів зі збереженням фото й відео */\nhtml.uu-c-dark {\n  filter: invert(0.9) hue-rotate(180deg) !important;\n  background: #fff !important;\n}\nhtml.uu-c-dark img,\nhtml.uu-c-dark picture,\nhtml.uu-c-dark video,\nhtml.uu-c-dark canvas,\nhtml.uu-c-dark iframe,\nhtml.uu-c-dark embed,\nhtml.uu-c-dark object,\nhtml.uu-c-dark [style*=\"background-image\"],\nhtml.uu-c-dark #uu-companion {\n  filter: invert(1) hue-rotate(180deg) !important;\n}\n/* вкладені картинки всередині вже «повернутого» блоку не повертаємо вдруге */\nhtml.uu-c-dark [style*=\"background-image\"] img,\nhtml.uu-c-dark picture img {\n  filter: none !important;\n}\n";
+  cst.textContent = "/* Темна тема «Супутника» для будь-якого сайту: інверсія кольорів зі збереженням фото й відео */\nhtml.uu-c-dark {\n  filter: invert(0.9) hue-rotate(180deg) !important;\n  background: #fff !important;\n}\nhtml.uu-c-dark img,\nhtml.uu-c-dark picture,\nhtml.uu-c-dark video,\nhtml.uu-c-dark canvas,\nhtml.uu-c-dark iframe,\nhtml.uu-c-dark embed,\nhtml.uu-c-dark object,\nhtml.uu-c-dark [style*=\"background-image\"] {\n  filter: invert(1) hue-rotate(180deg) !important;\n}\n/* вкладені картинки всередині вже «повернутого» блоку не повертаємо вдруге */\nhtml.uu-c-dark [style*=\"background-image\"] img,\nhtml.uu-c-dark picture img {\n  filter: none !important;\n}\n/* Старі браузери без popover: панель усередині інвертованої сторінки — повертаємо їй кольори */\nhtml.uu-c-dark #uu-companion:not(:popover-open) {\n  filter: invert(1) hue-rotate(180deg) !important;\n}\n";
   if (document.documentElement) (document.head || document.documentElement).appendChild(cst);
   else document.addEventListener('DOMContentLoaded', () => document.head.appendChild(cst), { once: true });
+/* Підготовка тексту до озвучування: Piper (eSpeak uk) погано читає латиницю, абревіатури,
+ * символи, дати й скорочення. Тут усе це переводиться в зрозумілі українські слова. */
+(() => {
+  const UUH = (window.UUH = window.UUH || {});
+
+  const plural = (n, one, few, many) => {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  };
+
+  const MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+
+  // Назви букв для читання абревіатур
+  const CYR_LETTERS = { А: 'а', Б: 'бе', В: 'ве', Г: 'ге', Ґ: 'ґе', Д: 'де', Е: 'е', Є: 'є', Ж: 'же', З: 'зе', И: 'и', І: 'і', Ї: 'ї', Й: 'йот', К: 'ка', Л: 'ел', М: 'ем', Н: 'ен', О: 'о', П: 'пе', Р: 'ер', С: 'ес', Т: 'те', У: 'у', Ф: 'еф', Х: 'ха', Ц: 'це', Ч: 'че', Ш: 'ша', Щ: 'ща', Ь: 'м’який знак', Ю: 'ю', Я: 'я' };
+  const LAT_LETTERS = { a: 'ей', b: 'бі', c: 'сі', d: 'ді', e: 'і', f: 'еф', g: 'джі', h: 'ейч', i: 'ай', j: 'джей', k: 'кей', l: 'ел', m: 'ем', n: 'ен', o: 'оу', p: 'пі', q: 'к’ю', r: 'ар', s: 'ес', t: 'ті', u: 'ю', v: 'ві', w: 'дабл ю', x: 'ікс', y: 'вай', z: 'зед' };
+  // Окремі латинські літери у формулах читаємо «математично»
+  const MATH_LETTERS = { x: 'ікс', y: 'ігрек', z: 'зет', a: 'а', b: 'бе', c: 'це', f: 'еф', g: 'же', h: 'аш', k: 'ка', n: 'ен', m: 'ем', p: 'пе', t: 'те', e: 'е', i: 'і', j: 'жи', r: 'ер', s: 'ес', u: 'у', v: 'ве', l: 'ель', d: 'де', o: 'о', q: 'ку', w: 'дубль ве' };
+
+  // Часті слова й терміни (латиниця → як говорять українською)
+  const DICT = {
+    microsoft: 'майкрософт', office: 'офіс', word: 'ворд', excel: 'ексель', powerpoint: 'пауерпоінт', outlook: 'аутлук',
+    windows: 'віндоуз', google: 'гугл', drive: 'драйв', docs: 'докс', zoom: 'зум', meet: 'міт', teams: 'тімз',
+    youtube: 'ютуб', telegram: 'телеграм', viber: 'вайбер', moodle: 'мудл', email: 'імейл', 'e-mail': 'імейл',
+    online: 'онлайн', offline: 'офлайн', javascript: 'джаваскрипт', java: 'джава', python: 'пайтон', html: 'ейч ті ем ел',
+    css: 'сі ес ес', sql: 'ес к’ю ел', github: 'гітхаб', internet: 'інтернет', web: 'веб', file: 'файл', browser: 'браузер',
+    ok: 'окей', it: 'ай ті', ai: 'ей ай', pdf: 'пі ді еф', usb: 'ю ес бі', url: 'ю ар ел', wifi: 'вай фай', 'wi-fi': 'вай фай',
+    pc: 'пі сі', id: 'ай ді', ms: 'ем ес', api: 'ей пі ай', app: 'еп', apple: 'еппл', android: 'андроїд', iphone: 'айфон',
+    ipad: 'айпед', chrome: 'хром', safari: 'сафарі', paint: 'пейнт', access: 'аксес', onedrive: 'ван драйв', skype: 'скайп'
+  };
+
+  const ABBR = [
+    [/\bі т\.\s?д\.(?=\s*(?:$|[\p{Lu}\d«"]))/gmu, 'і так далі.'], [/\bі т\.\s?п\.(?=\s*(?:$|[\p{Lu}\d«"]))/gmu, 'і тому подібне.'], [/\bі т\.\s?д\./gi, 'і так далі'], [/\bі т\.\s?п\./gi, 'і тому подібне'], [/\bт\.\s?д\./gi, 'так далі'], [/\bт\.\s?п\./gi, 'тому подібне'],
+    [/\bт\.\s?зв\./gi, 'так званий'], [/\bнапр\./gi, 'наприклад'], [/\bдив\./gi, 'дивіться'], [/\bтобт\./gi, 'тобто'],
+    [/\bвул\./gi, 'вулиця'], [/\bбуд\./gi, 'будинок'], [/\bкв\./gi, 'квартира'], [/\bобл\./gi, 'область'], [/\bм\.(?=\s*[А-ЯІЇЄҐ])/g, 'місто'],
+    [/\bст\.(?=\s*\d)/gi, 'стаття'], [/\bгл\./gi, 'глава'], [/\bрис\./gi, 'рисунок'], [/\bтабл\./gi, 'таблиця'], [/\bс\.(?=\s*\d)/g, 'сторінка'],
+    [/\bпроф\./gi, 'професор'], [/\bдоц\./gi, 'доцент'], [/\bвикл\./gi, 'викладач'], [/\bкаф\./gi, 'кафедра'], [/\bфак\./gi, 'факультет'],
+    [/\bгрн\b\.?/gi, 'гривень'], [/\bтис\./gi, 'тисяч'], [/\bмлн\b\.?/gi, 'мільйонів'], [/\bмлрд\b\.?/gi, 'мільярдів'],
+    [/\bкг\b/g, 'кілограмів'], [/\bкм\b/g, 'кілометрів'], [/\bсм\b/g, 'сантиметрів'], [/\bмм\b/g, 'міліметрів'], [/\bхв\b\.?/g, 'хвилин'], [/\bгод\b\.?/g, 'годин'],
+    [/\bн\.\s?е\./gi, 'нашої ери'], [/\bдо н\.\s?е\./gi, 'до нашої ери'], [/\bпр\.(?=\s)/gi, 'практична'], [/\bлаб\./gi, 'лабораторна'],
+    [/\bККР\b/g, 'контрольна робота'], [/\bПІБ\b/g, 'прізвище, імʼя, по батькові']
+  ];
+
+  const ROMAN = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+  const ORD_NEUTER = ['', 'перше', 'друге', 'третє', 'четверте', 'пʼяте', 'шосте', 'сьоме', 'восьме', 'девʼяте', 'десяте', 'одинадцяте', 'дванадцяте',
+    'тринадцяте', 'чотирнадцяте', 'пʼятнадцяте', 'шістнадцяте', 'сімнадцяте', 'вісімнадцяте', 'девʼятнадцяте', 'двадцяте', 'двадцять перше', 'двадцять друге'];
+  const romanToInt = (s) => {
+    let n = 0;
+    for (let i = 0; i < s.length; i++) {
+      const v = ROMAN[s[i]], nx = ROMAN[s[i + 1]] || 0;
+      n += v < nx ? -v : v;
+    }
+    return n;
+  };
+
+  const spellCyr = (w) => [...w].map((c) => CYR_LETTERS[c] || c).join(' ');
+  const spellLat = (w) => [...w.toLowerCase()].map((c) => LAT_LETTERS[c] || c).join(' ');
+
+  // Груба транслітерація англійського слова для читання українським голосом
+  function translit(word) {
+    const low = word.toLowerCase();
+    if (DICT[low]) return DICT[low];
+    let s = low
+      .replace(/tion/g, 'шн').replace(/sh/g, 'ш').replace(/ch/g, 'ч').replace(/th/g, 'т').replace(/ph/g, 'ф')
+      .replace(/oo/g, 'у').replace(/ee/g, 'і').replace(/ea/g, 'і').replace(/ck/g, 'к').replace(/qu/g, 'кв')
+      .replace(/ou/g, 'ау').replace(/ay/g, 'ей').replace(/ai/g, 'ей').replace(/ow/g, 'оу').replace(/oa/g, 'оу').replace(/igh/g, 'ай')
+      .replace(/y$/g, 'і').replace(/e$/g, '');
+    const map = { a: 'а', b: 'б', c: 'к', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'і', j: 'дж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'к', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', w: 'в', x: 'кс', y: 'й', z: 'з' };
+    return s.replace(/[a-z]/g, (c) => map[c] || c);
+  }
+
+  UUH.ttsNormalize = (input) => {
+    let t = ' ' + String(input || '') + ' ';
+
+    // 1. Те, що читати не треба
+    t = t.replace(/https?:\/\/\S+|www\.\S+/gi, ' посилання ')
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, ' електронна адреса ')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+      .replace(/[•▪◦●○■□►▶✓✔☆★→←↑↓]/g, ', ')
+      .replace(/[«»"„“”]/g, ' ')
+      .replace(/[_*#|~^`]{2,}/g, ' ');
+
+    // 2. Скорочення
+    for (const [re, rep] of ABBR) {
+      // \b у JS не працює з кирилицею — замінюємо на Unicode-межі
+      const src = re.source.replace(/\\b/g, '(?:(?<![\\p{L}\\d])|(?![\\p{L}\\d]))');
+      t = t.replace(new RegExp(src, re.flags.includes('u') ? re.flags : re.flags + 'u'), rep);
+    }
+
+    // 3. Римські числа: «XX ст.» → «двадцяте століття», «II семестр» → «2 семестр»
+    t = t.replace(/\b([IVXLC]{1,6})\s*(ст\.|століття)/g, (m, r) => {
+      const n = romanToInt(r);
+      return (ORD_NEUTER[n] || String(n)) + ' століття';
+    });
+    t = t.replace(/\b([IVX]{1,5})\b(?=\s+(семестр|курс|модуль|розділ|частин|тем|рів|кварт|тиж|етап|ступ))/g, (m, r) => String(romanToInt(r)));
+
+    // 4. Дати, час, відсотки, діапазони
+    t = t.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*(?:р\.|року))?/g, (m, d, mo, y) => (MONTHS[+mo - 1] ? `${+d} ${MONTHS[+mo - 1]} ${y} року` : m));
+    t = t.replace(/\b(\d{1,2})\.(\d{1,2})\b(?=\s*(р\.|року))/g, (m, d, mo) => (MONTHS[+mo - 1] ? `${+d} ${MONTHS[+mo - 1]}` : m));
+    t = t.replace(/(^|[\s(])([ув])\s+(\d{4})\s*р\.?(?![\p{L}])/gu, '$1$2 $3 році').replace(/\b(\d{4})\s*р\.?(?![\p{L}])/gu, '$1 року').replace(/\b(\d{4})[-–](\d{2,4})\s*рр?\.?/g, (m, a, b) => `${a} – ${b.length === 2 ? a.slice(0, 2) + b : b} роки`);
+    t = t.replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => (mi === '00' ? `${+h} ${plural(+h, 'година', 'години', 'годин')}` : `${+h} ${mi.startsWith('0') ? 'нуль ' + mi[1] : mi}`));
+    t = t.replace(/(\d+(?:[.,]\d+)?)\s*%/g, (m, n) => `${n} ${/[.,]/.test(n) ? 'відсотка' : plural(parseInt(n, 10), 'відсоток', 'відсотки', 'відсотків')}`);
+    t = t.replace(/([А-ЯІЇЄҐA-Z]{1,6})-(\d+)(?:-(\d+))?/gu, (m, a, b, c) => `${a} ${b}${c ? ' ' + c : ''}`);
+    t = t.replace(/(\d)\s*[-–—]\s*(\d)/g, '$1 до $2');
+    t = t.replace(/(\d),(\d)/g, '$1 кома $2').replace(/(\d)\.(\d)/g, '$1 крапка $2');
+    t = t.replace(/№\s*/g, 'номер ').replace(/§\s*/g, 'параграф ').replace(/(\d)\s*°C/g, '$1 градусів за Цельсієм').replace(/°/g, ' градусів ');
+
+    // 5. Математика
+    t = t.replace(/(\S)\s*≈\s*(\S)/g, '$1 приблизно дорівнює $2').replace(/≤/g, ' менше або дорівнює ').replace(/≥/g, ' більше або дорівнює ')
+      .replace(/≠/g, ' не дорівнює ').replace(/√/g, ' корінь з ').replace(/∞/g, ' нескінченність ').replace(/π/g, ' пі ')
+      .replace(/(\S)\s*=\s*(\S)/g, '$1 дорівнює $2').replace(/([\w)])\s*[×*·]\s*([\w(])/g, '$1 помножити на $2')
+      .replace(/(\d)\s*\/\s*(\d)/g, '$1 поділити на $2').replace(/(\w|\))\s*\^\s*(\d+)/g, '$1 у степені $2')
+      .replace(/([a-zA-Z])²/g, '$1 у квадраті').replace(/([a-zA-Z])³/g, '$1 у кубі')
+      .replace(/(\S)\s+\+\s+(\S)/g, '$1 плюс $2').replace(/(\s)[−-](\s*\d)/g, '$1мінус$2').replace(/&/g, ' і ');
+    // f(x) → еф від ікс
+    t = t.replace(/\b([a-zA-Z])\s*\(\s*([a-zA-Z0-9])\s*\)/g, (m, f, a) => `${MATH_LETTERS[f.toLowerCase()] || f} від ${MATH_LETTERS[a.toLowerCase()] || a}`);
+    // x₀, x0 → ікс нуль
+    t = t.replace(/\b([a-zA-Z])([0-9₀-₉])\b/g, (m, l, d) => `${MATH_LETTERS[l.toLowerCase()] || l} ${'₀₁₂₃₄₅₆₇₈₉'.includes(d) ? '₀₁₂₃₄₅₆₇₈₉'.indexOf(d) : d}`);
+
+    // 6. Латиниця: окремі літери, абревіатури, слова
+    t = t.replace(/[A-Za-z][A-Za-z'’-]*/g, (w) => {
+      const low = w.toLowerCase();
+      if (DICT[low]) return DICT[low];
+      if (w.length === 1) return MATH_LETTERS[low] || LAT_LETTERS[low] || w;
+      if (/^[A-Z]{2,5}$/.test(w)) return spellLat(w);
+      return translit(w);
+    });
+
+    // 7. Великі літери кирилицею
+    //    заголовок (кілька СЛІВ ВЕЛИКИМИ поспіль) → звичайні слова; поодинока абревіатура (ІПЗ, ВНЗ) → по буквах
+    t = t.replace(/[А-ЯІЇЄҐ]{2,}(?:[ \t–-]+[А-ЯІЇЄҐ]{2,})+/gu, (m) => (/[А-ЯІЇЄҐ]{5,}/u.test(m) ? m.toLowerCase() : m));
+    t = t.replace(/(?<![\p{L}ʼ’'])([А-ЯІЇЄҐ]{2,4})(?![\p{L}ʼ’'])/gu, (m, w) => spellCyr(w));
+    t = t.replace(/(?<![\p{L}])([А-ЯІЇЄҐ]{5,})(?![\p{L}])/gu, (m, w) => w.toLowerCase());
+
+    // 8. Порядкові: «1-й» → «перший» (найчастіші)
+    const ORD = { '1-й': 'перший', '2-й': 'другий', '3-й': 'третій', '4-й': 'четвертий', '5-й': 'пʼятий', '1-а': 'перша', '2-а': 'друга', '3-я': 'третя', '1-ша': 'перша', '2-га': 'друга', '3-тя': 'третя' };
+    t = t.replace(/(?<!\d)\d-(й|а|я|ша|га|тя)(?![\p{L}])/gu, (m) => ORD[m] || m);
+
+    // 9. Апострофи та розділові знаки — для правильних пауз
+    t = t.replace(/[’']/g, 'ʼ').replace(/\s*\.{3}|…/g, '. ').replace(/\s*[;:]\s*/g, ', ').replace(/\(\s*/g, ', ').replace(/\s*\)/g, ', ')
+      .replace(/\s*[–—]\s*/g, ', ').replace(/\s+([,.!?])/g, '$1').replace(/([,.!?])(?=[^\s\d])/g, '$1 ')
+      .replace(/(,\s*){2,}/g, ', ').replace(/([.!?])\s*,/g, '$1').replace(/\s{2,}/g, ' ');
+    return t.trim();
+  };
+
+  /* Розбиття на шматки для синтезу: по реченнях, не довше max символів */
+  UUH.ttsChunk = (text, max = 280) => {
+    const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+    const out = [];
+    let cur = '';
+    for (const s of sentences) {
+      if ((cur + s).length > max && cur) { out.push(cur.trim()); cur = ''; }
+      if (s.length > max) {
+        for (const part of s.split(/(?<=,)\s+/)) {
+          if ((cur + part).length > max && cur) { out.push(cur.trim()); cur = ''; }
+          cur += part + ' ';
+        }
+      } else cur += s;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.filter((s) => /[\p{L}\p{N}]/u.test(s));
+  };
+})();
+
 /*
  * «Супутник» UU Smart Helper — працює поза Moodle:
  *   • на інших сайтах університету (*.uu.edu.ua);
@@ -225,8 +391,35 @@ if (location.hostname !== 'vo.uu.edu.ua') {
     const v = speechSynthesis.getVoices();
     return v.find((x) => x.lang === 'uk-UA') || v.find((x) => x.lang?.toLowerCase().startsWith('uk')) || null;
   }
+  /* Piper (Тетяна) через локальний сервер; якщо його немає — системний голос */
+  let engine = null, audio = null, ahead = new Map();
+  const send = (m) => new Promise((res) => { try { api.runtime.sendMessage(m, (r) => { void api.runtime.lastError; res(r); }); } catch (_) { res(null); } });
+  async function detectEngine() {
+    if (engine) return engine;
+    const r = await send({ type: 'uu:piper', op: 'health' });
+    return (engine = r && r.ok ? 'piper' : 'browser');
+  }
+  function synth(i) {
+    if (!ahead.has(i)) ahead.set(i, send({ type: 'uu:piper', text: queue[i], opts: { length_scale: +(1.08 / rate).toFixed(3), noise_scale: 0.55, noise_w: 0.65, sentence_silence: 0.35 } }));
+    return ahead.get(i);
+  }
+  async function nextPiper() {
+    const my = idx;
+    const r = await synth(my);
+    if (my + 1 < queue.length) synth(my + 1);
+    if (!speaking || my !== idx) return;
+    if (!r || !r.ok) { engine = 'browser'; return next(); }
+    const bin = Uint8Array.from(atob(r.b64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bin], { type: 'audio/wav' }));
+    audio = new Audio(url);
+    audio.onended = () => { URL.revokeObjectURL(url); ahead.delete(my); if (speaking && my === idx) { idx++; next(); } };
+    audio.onerror = () => { engine = 'browser'; next(); };
+    audio.play().catch(() => { engine = 'browser'; next(); });
+    updatePanel();
+  }
   function next() {
     if (!speaking || idx >= queue.length) return stopSpeak();
+    if (engine === 'piper') return nextPiper();
     const u = new SpeechSynthesisUtterance(queue[idx]);
     u.lang = 'uk-UA';
     const v = voice();
@@ -237,17 +430,21 @@ if (location.hostname !== 'vo.uu.edu.ua') {
     speechSynthesis.speak(u);
     updatePanel();
   }
-  function speak() {
-    if (!('speechSynthesis' in window)) return toast('Цей браузер не вміє озвучувати текст');
-    const text = pageText();
-    if (!text) return toast('На сторінці немає тексту для озвучування');
-    queue = chunk(text); idx = 0; speaking = true;
-    speechSynthesis.cancel();
+  async function speak() {
+    const raw = pageText();
+    if (!raw) return toast('На сторінці немає тексту для озвучування');
+    const norm = window.UUH?.ttsNormalize ? window.UUH.ttsNormalize(raw) : raw;
+    queue = window.UUH?.ttsChunk ? window.UUH.ttsChunk(norm, 260) : chunk(norm);
+    idx = 0; speaking = true; ahead = new Map();
+    try { speechSynthesis.cancel(); } catch (_) {}
+    await detectEngine();
+    if (engine === 'browser' && !('speechSynthesis' in window)) { speaking = false; return toast('Цей браузер не вміє озвучувати текст'); }
     next();
   }
   function stopSpeak() {
     speaking = false;
     try { speechSynthesis.cancel(); } catch (_) {}
+    if (audio) { try { audio.pause(); } catch (_) {} audio = null; }
     updatePanel();
   }
 
@@ -273,11 +470,14 @@ if (location.hostname !== 'vo.uu.edu.ua') {
     if (document.getElementById('uu-companion') || !document.body) return;
     const hostEl = document.createElement('div');
     hostEl.id = 'uu-companion';
+    // «Верхній шар» (popover): панель завжди біля краю екрана і не зачіпається темною темою сайту
+    hostEl.setAttribute('popover', 'manual');
+    hostEl.style.cssText = 'position:fixed;inset:auto auto 14px 14px;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483646;color-scheme:normal';
     shadow = hostEl.attachShadow({ mode: 'open' });
     const st = document.createElement('style');
     st.textContent = `
       :host{all:initial}
-      .bar{position:fixed;left:14px;bottom:14px;z-index:2147483646;display:flex;gap:8px;align-items:center;
+      .bar{position:relative;display:flex;gap:8px;align-items:center;
         background:#16181d;color:#e8eaed;border:1px solid #3a3f4b;border-radius:16px;padding:8px 10px;
         box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 17px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
       .bar.min .full{display:none}
@@ -286,7 +486,7 @@ if (location.hostname !== 'vo.uu.edu.ua') {
       button.on{background:#1565c0}
       .logo{font-weight:800;color:#64b5f6;padding:0 4px}
       select{all:unset;background:#262a33;color:#fff;border-radius:12px;padding:10px 10px;cursor:pointer}
-      .toast{position:fixed;left:14px;bottom:84px;z-index:2147483647;background:#16181d;color:#fff;border:1px solid #3a3f4b;
+      .toast{position:absolute;left:0;bottom:calc(100% + 8px);white-space:normal;width:max-content;background:#16181d;color:#fff;border:1px solid #3a3f4b;
         border-radius:12px;padding:10px 14px;font:500 16px/1.3 system-ui,sans-serif;max-width:360px}
     `;
     const bar = document.createElement('div');
@@ -320,6 +520,7 @@ if (location.hostname !== 'vo.uu.edu.ua') {
     els.toast.hidden = true;
     shadow.append(st, bar, els.toast);
     document.body.append(hostEl);
+    try { hostEl.showPopover(); } catch (_) { /* старий браузер — лишається звичайним fixed-блоком */ }
     if (innerWidth < 600) bar.classList.add('min');
     updatePanel();
   }
@@ -356,7 +557,7 @@ if (location.hostname !== 'vo.uu.edu.ua') {
 (function addCss() {
   const style = document.createElement('style');
   style.id = 'uu-smart-helper-css';
-  style.textContent = "/* ============ UU Smart Helper — стилі content scripts ============ */\n:root {\n  --uu-accent: #1565c0;\n  --uu-accent-soft: #e8f1fd;\n  --uu-border: #cfe0f5;\n  --uu-card: #ffffff;\n  --uu-text: #1f2937;\n  --uu-muted: #6b7280;\n  --uu-star: #f59e0b;\n  --uu-danger: #d32f2f;\n  --uu-ok: #0f9d58;\n  --uu-radius: 10px;\n}\nhtml.uu-dark-mode {\n  --uu-accent: #64b5f6;\n  --uu-accent-soft: #1e1e1e;\n  --uu-border: #333;\n  --uu-card: #1e1e1e;\n  --uu-text: #e4e6eb;\n  --uu-muted: #9aa0a6;\n}\n\n/* ---------- «Чистий портал» ---------- */\nhtml.uu-clean-mode .uu-clutter { display: none !important; }\n\n.uu-clean-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  margin: 0 8px;\n  padding: 4px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: 999px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font: 600 13px/1.2 system-ui, sans-serif;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.uu-clean-toggle:hover { border-color: var(--uu-accent); }\n.uu-clean-toggle--floating { position: fixed; left: 12px; bottom: 12px; z-index: 9998; }\n\n/* ---------- Закріплені курси ---------- */\n.uu-pinned-widget {\n  background: var(--uu-accent-soft);\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  padding: 14px;\n  margin-bottom: 18px;\n  color: var(--uu-text);\n}\n.uu-pinned-widget h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\n.uu-pinned-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));\n  gap: 8px;\n}\n.uu-pinned-card {\n  display: flex;\n  align-items: stretch;\n  background: var(--uu-card);\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  overflow: hidden;\n}\n.uu-pinned-link {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  min-height: 44px;\n  padding: 10px 12px;\n  font-weight: 600;\n  text-decoration: none !important;\n  color: var(--uu-accent) !important;\n}\n.uu-pinned-link:hover { background: rgba(100, 150, 255, 0.08); }\n.uu-pinned-remove {\n  min-width: 44px;\n  border: none;\n  border-left: 1px solid var(--uu-border);\n  background: transparent;\n  color: var(--uu-muted);\n  font-size: 20px;\n  cursor: pointer;\n}\n.uu-pinned-remove:hover { color: var(--uu-danger); }\n\n.uu-star-btn {\n  background: transparent;\n  border: none;\n  cursor: pointer;\n  font-size: 18px;\n  line-height: 1;\n  color: #999;\n  padding: 0 6px;\n  vertical-align: middle;\n}\n.uu-star-btn:hover { color: var(--uu-star); }\n.uu-star-btn.active { color: var(--uu-star); }\n\n/* ---------- Пошук по категоріях ---------- */\n.uu-cat-search {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 14px;\n  padding: 0 12px;\n  border: 2px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-card);\n  color: var(--uu-muted);\n}\n.uu-cat-search:focus-within { border-color: var(--uu-accent); }\n.uu-cat-search__input {\n  flex: 1;\n  min-height: 44px;\n  border: none !important;\n  outline: none;\n  background: transparent !important;\n  color: var(--uu-text) !important;\n  font-size: 16px; /* 16px — щоб iOS не масштабував сторінку при фокусі */\n  box-shadow: none !important;\n}\n.uu-cat-search__count { font-size: 13px; white-space: nowrap; }\n.course_category_tree .uu-hidden { display: none !important; }\n.course_category_tree .uu-match > .info { background: rgba(245, 158, 11, 0.18); border-radius: 4px; }\n.course_category_tree.uu-searching .category:not(.uu-hidden) > .content { display: block !important; }\n\n/* ---------- Toast ---------- */\n.uu-toast {\n  position: fixed;\n  bottom: 20px;\n  right: 20px;\n  max-width: min(420px, calc(100vw - 40px));\n  background: var(--uu-ok);\n  color: #fff;\n  padding: 12px 18px;\n  border-radius: 8px;\n  font: 500 15px/1.35 system-ui, sans-serif;\n  z-index: 99999;\n  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);\n  transition: opacity 0.3s, transform 0.3s;\n}\n.uu-toast--warn { background: #e65100; }\n.uu-toast--hide { opacity: 0; transform: translateY(8px); }\n\n/* ---------- Плаваючий таймер тесту ---------- */\n.uu-quiz-timer {\n  position: fixed;\n  top: 12px;\n  right: 12px;\n  z-index: 9999;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 14px;\n  border-radius: 999px;\n  background: #1565c0;\n  color: #fff;\n  font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;\n  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n  pointer-events: none;\n}\n.uu-quiz-timer[hidden] { display: none; }\n.uu-quiz-timer--danger {\n  background: var(--uu-danger);\n  animation: uu-pulse 1s ease-in-out infinite;\n}\n@keyframes uu-pulse { 50% { transform: scale(1.06); } }\n@media (prefers-reduced-motion: reduce) { .uu-quiz-timer--danger { animation: none; } }\n\n/* ---------- Озвучування ---------- */\n.uu-tts {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-accent-soft);\n  color: var(--uu-text);\n}\n.uu-tts__title { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; margin-right: 4px; }\n.uu-tts__btn,\n.uu-tts__rate {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 44px;\n  padding: 0 14px;\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font-size: 15px;\n  cursor: pointer;\n}\n.uu-tts__btn:disabled { opacity: 0.45; cursor: default; }\n.uu-tts__status { font-size: 13px; color: var(--uu-muted); }\n\n/* ---------- Таблиці ---------- */\n.uu-table-scroll {\n  width: 100%;\n  overflow-x: auto;\n  -webkit-overflow-scrolling: touch;\n}\n\n/* ---------- Кнопка бічних блоків (мобільні) ---------- */\n.uu-blocks-fab { display: none; }\n\n/* ================= Темна тема ================= */\nhtml.uu-dark-mode,\nhtml.uu-dark-mode body,\nhtml.uu-dark-mode #page,\nhtml.uu-dark-mode #page-wrapper,\nhtml.uu-dark-mode #page-content,\nhtml.uu-dark-mode #page-wrapper #page,\nhtml.uu-dark-mode .container.outercont,\nhtml.uu-dark-mode #page-site-index #page,\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #region-main-box,\nhtml.uu-dark-mode #maincontainer,\nhtml.uu-dark-mode #page-footer,\nhtml.uu-dark-mode .pagelayout-standard,\nhtml.uu-dark-mode #topcourseimage {\n  background-color: #121212 !important;\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .card,\nhtml.uu-dark-mode .block,\nhtml.uu-dark-mode .block .header,\nhtml.uu-dark-mode .block .content,\nhtml.uu-dark-mode .bcmid,\nhtml.uu-dark-mode #frnt-footer,\nhtml.uu-dark-mode .course-content ul.topics li.section,\nhtml.uu-dark-mode .course-content ul.weeks li.section,\nhtml.uu-dark-mode #page-site-index #region-main .box,\nhtml.uu-dark-mode .que .history,\nhtml.uu-dark-mode .editor_atto,\nhtml.uu-dark-mode .editor_atto_toolbar,\nhtml.uu-dark-mode .qn_buttons .qnbutton,\nhtml.uu-dark-mode .path-mod-quiz #mod_quiz_navblock,\nhtml.uu-dark-mode .nav-tabs,\nhtml.uu-dark-mode .nav-tabs .nav-link.active,\nhtml.uu-dark-mode .course-content .section,\nhtml.uu-dark-mode .coursebox,\nhtml.uu-dark-mode .dashboard-card,\nhtml.uu-dark-mode .course-info-container,\nhtml.uu-dark-mode .activity-item,\nhtml.uu-dark-mode .que .formulation,\nhtml.uu-dark-mode .que .info,\nhtml.uu-dark-mode .que .outcome,\nhtml.uu-dark-mode .que .comment,\nhtml.uu-dark-mode .modal-content,\nhtml.uu-dark-mode .dropdown-menu,\nhtml.uu-dark-mode .popover,\nhtml.uu-dark-mode .list-group-item,\nhtml.uu-dark-mode .drawer,\nhtml.uu-dark-mode #nav-drawer,\nhtml.uu-dark-mode .breadcrumb,\nhtml.uu-dark-mode .course_category_tree .category > .info,\nhtml.uu-dark-mode .uu-pinned-widget,\nhtml.uu-dark-mode .uu-pinned-card {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode header,\nhtml.uu-dark-mode #adaptable-page-header-wrapper,\nhtml.uu-dark-mode #above-header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode #page-second-header,\nhtml.uu-dark-mode #page-navbar,\nhtml.uu-dark-mode .navbar,\nhtml.uu-dark-mode #header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode .secondary-navigation,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode .page-header-headings {\n  background-color: #181818 !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode h1, html.uu-dark-mode h2, html.uu-dark-mode h3,\nhtml.uu-dark-mode h4, html.uu-dark-mode h5, html.uu-dark-mode h6,\nhtml.uu-dark-mode p, html.uu-dark-mode li, html.uu-dark-mode label,\nhtml.uu-dark-mode td, html.uu-dark-mode th, html.uu-dark-mode dt, html.uu-dark-mode dd,\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text { color: #9aa0a6 !important; }\nhtml.uu-dark-mode a,\nhtml.uu-dark-mode a:visited,\nhtml.uu-dark-mode .btn-link { color: #64b5f6 !important; }\nhtml.uu-dark-mode table,\nhtml.uu-dark-mode .table,\nhtml.uu-dark-mode .generaltable,\nhtml.uu-dark-mode .generaltable th,\nhtml.uu-dark-mode .generaltable td,\nhtml.uu-dark-mode .user-grade td,\nhtml.uu-dark-mode .user-grade th {\n  background-color: #1a1a1a !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode .generaltable tbody tr:nth-of-type(odd) td { background-color: #202020 !important; }\nhtml.uu-dark-mode input:not([type=\"radio\"]):not([type=\"checkbox\"]):not([type=\"submit\"]):not([type=\"button\"]),\nhtml.uu-dark-mode textarea,\nhtml.uu-dark-mode select,\nhtml.uu-dark-mode .form-control,\nhtml.uu-dark-mode .custom-select,\nhtml.uu-dark-mode .form-select,\nhtml.uu-dark-mode .editor_atto_content {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .btn-secondary,\nhtml.uu-dark-mode .btn-outline-secondary {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .alert { background-color: #24303d !important; color: #e4e6eb !important; border-color: #345 !important; }\nhtml.uu-dark-mode hr { border-color: #333 !important; }\n/* Зображення, відео, плеєри та формули — без змін кольорів */\nhtml.uu-dark-mode img,\nhtml.uu-dark-mode video,\nhtml.uu-dark-mode iframe,\nhtml.uu-dark-mode .mediaplugin,\nhtml.uu-dark-mode .MathJax,\nhtml.uu-dark-mode svg image { filter: none !important; }\nhtml.uu-dark-mode ::selection { background: #2f5d8a; color: #fff; }\n\n/* ================= Смартфони та планшети ================= */\n@media (max-width: 768px) {\n  .uu-star-btn { padding: 8px 10px; font-size: 22px; }\n  .uu-pinned-grid { grid-template-columns: 1fr; }\n  .uu-clean-toggle span { display: none; } /* лише іконка в тісній шапці */\n  .uu-clean-toggle { min-width: 40px; min-height: 40px; justify-content: center; padding: 4px; }\n\n  /* Бічні панелі блоків приховані, поки не натиснуто кнопку */\n  html:not(.uu-blocks-open) #block-region-side-pre,\n  html:not(.uu-blocks-open) #block-region-side-post,\n  html:not(.uu-blocks-open) [data-region=\"blocks-column\"] { display: none !important; }\n  html.uu-blocks-open #block-region-side-pre,\n  html.uu-blocks-open #block-region-side-post,\n  html.uu-blocks-open [data-region=\"blocks-column\"] { display: block !important; width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }\n  /* Adaptable: основна колонка займає всю ширину, коли блоки сховані */\n  html:not(.uu-blocks-open) #region-main.span9,\n  html:not(.uu-blocks-open) #region-main[class*=\"col-\"] { flex: 0 0 100% !important; max-width: 100% !important; width: 100% !important; }\n  .uu-clean-toggle--floating { bottom: 76px; }\n\n  .uu-blocks-fab {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    position: fixed;\n    right: 14px;\n    bottom: 14px;\n    width: 52px;\n    height: 52px;\n    border-radius: 50%;\n    border: none;\n    background: var(--uu-accent);\n    color: #fff;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n    z-index: 9998;\n  }\n  .uu-toast { right: 12px; left: 12px; bottom: 76px; max-width: none; }\n  .uu-quiz-timer { top: 8px; right: 8px; font-size: 16px; padding: 6px 12px; }\n  .uu-tts { gap: 6px; }\n  .uu-tts__btn span { display: none; }\n  .uu-tts__btn { padding: 0 12px; }\n\n  /* Питання тесту: інфо-блок над питанням, а не збоку — тексту більше місця */\n  .que { flex-direction: column; }\n  .que .info { float: none !important; width: auto !important; margin: 0 0 8px !important; }\n  .que .content { margin-left: 0 !important; }\n\n  #region-main table.generaltable td,\n  #region-main table.generaltable th { white-space: nowrap; }\n}\n\nhtml.uu-dark-mode .uu-cat-search__input { background: transparent !important; border: none !important; }\n\n/* Темна тема: світлі вставки викладачів, банери, таймер тесту, коробки Moodle */\nhtml.uu-dark-mode #quiz-timer,\nhtml.uu-dark-mode .mod_label,\nhtml.uu-dark-mode .activity.label .contentwithoutlink,\nhtml.uu-dark-mode .box,\nhtml.uu-dark-mode .generalbox,\nhtml.uu-dark-mode .bg-white,\nhtml.uu-dark-mode .bg-light,\nhtml.uu-dark-mode .well,\nhtml.uu-dark-mode .quizinfo,\nhtml.uu-dark-mode .submissionstatustable,\nhtml.uu-dark-mode .card-footer,\nhtml.uu-dark-mode .card-header {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #3a3a3a !important;\n}\n/* Вбудовані кольори з HTML викладача (світлі фони, темний текст) */\nhtml.uu-dark-mode #region-main [style*=\"background\"]:not(img):not(video):not(.uu-quiz-timer) {\n  background-color: #1e1e1e !important;\n  background-image: none !important;\n}\nhtml.uu-dark-mode #region-main [style*=\"color\"]:not(img):not(video),\nhtml.uu-dark-mode #region-main font[color] {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .que .formulation { background-color: #17262d !important; border-color: #2c4a55 !important; }\nhtml.uu-dark-mode input[type=\"radio\"],\nhtml.uu-dark-mode input[type=\"checkbox\"] { accent-color: #64b5f6; }\nhtml.uu-dark-mode .uu-table-scroll { scrollbar-color: #555 #1a1a1a; }\nhtml.uu-dark-mode { scrollbar-color: #555 #121212; }\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode #page-wrapper { border-color: #333 !important; }\n\n/* ---------- Автовхід ---------- */\n.uu-login-overlay {\n  position: fixed; inset: 0; z-index: 100000;\n  display: flex; align-items: center; justify-content: center;\n  background: rgba(10, 18, 30, 0.82);\n}\n.uu-login-overlay__card {\n  display: flex; flex-direction: column; align-items: center; gap: 16px;\n  padding: 28px 36px; border-radius: 16px; background: #1e1e1e; color: #e4e6eb;\n  font: 600 20px/1.4 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n}\n.uu-login-overlay__card p { margin: 0; }\n.uu-login-overlay__spin {\n  width: 44px; height: 44px; border-radius: 50%;\n  border: 5px solid #333; border-top-color: #64b5f6; animation: uu-spin .8s linear infinite;\n}\n@keyframes uu-spin { to { transform: rotate(360deg); } }\n\n.uu-save-login {\n  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100000;\n  width: min(520px, calc(100vw - 24px)); padding: 18px 20px; border-radius: 14px;\n  background: #1e2a3a; color: #e4e6eb; border: 2px solid #64b5f6;\n  font: 16px/1.45 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.45);\n}\n.uu-save-login__title { margin: 0 0 6px; font-size: 19px; font-weight: 700; }\n.uu-save-login__text { margin: 0 0 14px; color: #b9c7da; }\n.uu-save-login__row { display: flex; gap: 10px; }\n.uu-save-login__row button {\n  min-height: 48px; padding: 0 18px; border-radius: 10px; border: none; cursor: pointer;\n  font: 700 16px/1 system-ui, sans-serif;\n}\n.uu-save-login__yes { flex: 1; background: #64b5f6; color: #0d1b2a; }\n.uu-save-login__no { background: #2e3b4d; color: #e4e6eb; }\n\n/* Темна тема: сторінка входу (Moodle 3.8 / Adaptable / 4.x) */\nhtml.uu-dark-mode .loginbox,\nhtml.uu-dark-mode .loginpanel,\nhtml.uu-dark-mode .login-container,\nhtml.uu-dark-mode .login-wrapper,\nhtml.uu-dark-mode .login,\nhtml.uu-dark-mode .signuppanel,\nhtml.uu-dark-mode #page-login-index .card,\nhtml.uu-dark-mode #page-login-index .card-body {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\n\n/* ---------- Панель ⚙ (userscript) ---------- */\n.uup-fab {\n  position: fixed; left: 14px; bottom: 14px; z-index: 99990;\n  width: 52px; height: 52px; border-radius: 50%; border: none;\n  background: #1e6fd9; color: #fff; font-size: 26px; line-height: 1;\n  box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;\n}\n.uup {\n  position: fixed; left: 12px; bottom: 76px; z-index: 99991;\n  width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 100px); overflow-y: auto;\n  padding: 12px; border-radius: 16px; background: #121212; color: #e4e6eb;\n  border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n  font: 15px/1.4 -apple-system, system-ui, sans-serif;\n}\n.uup * { box-sizing: border-box; }\n.uup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 17px; }\n.uup-x { width: 44px; height: 44px; border: none; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; font-size: 24px; }\n.uup-card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }\n.uup-card h3 { margin: 0 0 6px; font-size: 15px; color: #f5f7fb; }\n.uup-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }\n.uup-row > .uup-btn { flex: 1; }\n.uup-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-top: 1px solid #333; cursor: pointer; }\n.uup-switch:first-of-type { border-top: none; }\n.uup-switch__text { display: flex; flex-direction: column; }\n.uup-switch__text small { color: #9aa0a6; font-size: 12.5px; }\n.uup-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n.uup-switch__track { flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; background: #4a4a4a; transition: background .2s; }\n.uup-switch__track::after { content: \"\"; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }\n.uup-switch input:checked + .uup-switch__track { background: #64b5f6; }\n.uup-switch input:checked + .uup-switch__track::after { transform: translateX(22px); }\n.uup-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: #e4e6eb !important; font: 600 14px/1.2 inherit; text-decoration: none !important; }\n.uup-btn--sm { flex: none !important; width: 44px; padding: 0; font-size: 20px; }\n.uup-dl { display: block; padding: 8px 0; border-top: 1px solid #333; color: #e4e6eb !important; text-decoration: none !important; }\n.uup-dl:first-child { border-top: none; }\n.uup-dl__name { display: block; font-weight: 600; }\n.uup-dl__meta { display: block; color: #9aa0a6; font-size: 12.5px; }\n.uup-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #ef5350; color: #fff; font-size: 11.5px; font-weight: 700; }\n.uup-muted { color: #9aa0a6; margin: 4px 0; }\n.uup-err { color: #ef5350; margin: 4px 0; }\n.uup-ok { color: #7bd88f; margin: 4px 0 8px; font-weight: 600; }\n@media (max-width: 768px) { .uu-blocks-fab { right: 14px; } }\n";
+  style.textContent = "/* ============ UU Smart Helper — стилі content scripts ============ */\n:root {\n  --uu-accent: #1565c0;\n  --uu-accent-soft: #e8f1fd;\n  --uu-border: #cfe0f5;\n  --uu-card: #ffffff;\n  --uu-text: #1f2937;\n  --uu-muted: #6b7280;\n  --uu-star: #f59e0b;\n  --uu-danger: #d32f2f;\n  --uu-ok: #0f9d58;\n  --uu-radius: 10px;\n}\nhtml.uu-dark-mode {\n  --uu-accent: #64b5f6;\n  --uu-accent-soft: #1e1e1e;\n  --uu-border: #333;\n  --uu-card: #1e1e1e;\n  --uu-text: #e4e6eb;\n  --uu-muted: #9aa0a6;\n}\n\n/* ---------- «Чистий портал» ---------- */\nhtml.uu-clean-mode .uu-clutter { display: none !important; }\n\n.uu-clean-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  margin: 0 8px;\n  padding: 4px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: 999px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font: 600 13px/1.2 system-ui, sans-serif;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.uu-clean-toggle:hover { border-color: var(--uu-accent); }\n.uu-clean-toggle--floating { position: fixed; left: 12px; bottom: 12px; z-index: 9998; }\n\n/* ---------- Закріплені курси ---------- */\n.uu-pinned-widget {\n  background: var(--uu-accent-soft);\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  padding: 14px;\n  margin-bottom: 18px;\n  color: var(--uu-text);\n}\n.uu-pinned-widget h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\n.uu-pinned-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));\n  gap: 8px;\n}\n.uu-pinned-card {\n  display: flex;\n  align-items: stretch;\n  background: var(--uu-card);\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  overflow: hidden;\n}\n.uu-pinned-link {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  min-height: 44px;\n  padding: 10px 12px;\n  font-weight: 600;\n  text-decoration: none !important;\n  color: var(--uu-accent) !important;\n}\n.uu-pinned-link:hover { background: rgba(100, 150, 255, 0.08); }\n.uu-pinned-remove {\n  min-width: 44px;\n  border: none;\n  border-left: 1px solid var(--uu-border);\n  background: transparent;\n  color: var(--uu-muted);\n  font-size: 20px;\n  cursor: pointer;\n}\n.uu-pinned-remove:hover { color: var(--uu-danger); }\n\n.uu-star-btn {\n  background: transparent;\n  border: none;\n  cursor: pointer;\n  font-size: 18px;\n  line-height: 1;\n  color: #999;\n  padding: 0 6px;\n  vertical-align: middle;\n}\n.uu-star-btn:hover { color: var(--uu-star); }\n.uu-star-btn.active { color: var(--uu-star); }\n\n/* ---------- Пошук по категоріях ---------- */\n.uu-cat-search {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 14px;\n  padding: 0 12px;\n  border: 2px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-card);\n  color: var(--uu-muted);\n}\n.uu-cat-search:focus-within { border-color: var(--uu-accent); }\n.uu-cat-search__input {\n  flex: 1;\n  min-height: 44px;\n  border: none !important;\n  outline: none;\n  background: transparent !important;\n  color: var(--uu-text) !important;\n  font-size: 16px; /* 16px — щоб iOS не масштабував сторінку при фокусі */\n  box-shadow: none !important;\n}\n.uu-cat-search__count { font-size: 13px; white-space: nowrap; }\n.course_category_tree .uu-hidden { display: none !important; }\n.course_category_tree .uu-match > .info { background: rgba(245, 158, 11, 0.18); border-radius: 4px; }\n.course_category_tree.uu-searching .category:not(.uu-hidden) > .content { display: block !important; }\n\n/* ---------- Toast ---------- */\n.uu-toast {\n  position: fixed;\n  bottom: 20px;\n  right: 20px;\n  max-width: min(420px, calc(100vw - 40px));\n  background: var(--uu-ok);\n  color: #fff;\n  padding: 12px 18px;\n  border-radius: 8px;\n  font: 500 15px/1.35 system-ui, sans-serif;\n  z-index: 99999;\n  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);\n  transition: opacity 0.3s, transform 0.3s;\n}\n.uu-toast--warn { background: #e65100; }\n.uu-toast--hide { opacity: 0; transform: translateY(8px); }\n\n/* ---------- Плаваючий таймер тесту ---------- */\n.uu-quiz-timer {\n  position: fixed;\n  top: 12px;\n  right: 12px;\n  z-index: 9999;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 14px;\n  border-radius: 999px;\n  background: #1565c0;\n  color: #fff;\n  font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;\n  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n  pointer-events: none;\n}\n.uu-quiz-timer[hidden] { display: none; }\n.uu-quiz-timer--danger {\n  background: var(--uu-danger);\n  animation: uu-pulse 1s ease-in-out infinite;\n}\n@keyframes uu-pulse { 50% { transform: scale(1.06); } }\n@media (prefers-reduced-motion: reduce) { .uu-quiz-timer--danger { animation: none; } }\n\n/* ---------- Озвучування ---------- */\n.uu-tts {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-accent-soft);\n  color: var(--uu-text);\n}\n.uu-tts__title { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; margin-right: 4px; }\n.uu-tts__btn,\n.uu-tts__rate {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 44px;\n  padding: 0 14px;\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font-size: 15px;\n  cursor: pointer;\n}\n.uu-tts__btn:disabled { opacity: 0.45; cursor: default; }\n.uu-tts__status { font-size: 13px; color: var(--uu-muted); }\n\n/* ---------- Таблиці ---------- */\n.uu-table-scroll {\n  width: 100%;\n  overflow-x: auto;\n  -webkit-overflow-scrolling: touch;\n}\n\n/* ---------- Кнопка бічних блоків (мобільні) ---------- */\n.uu-blocks-fab { display: none; }\n\n/* ================= Темна тема ================= */\nhtml.uu-dark-mode,\nhtml.uu-dark-mode body,\nhtml.uu-dark-mode #page,\nhtml.uu-dark-mode #page-wrapper,\nhtml.uu-dark-mode #page-content,\nhtml.uu-dark-mode #page-wrapper #page,\nhtml.uu-dark-mode .container.outercont,\nhtml.uu-dark-mode #page-site-index #page,\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #region-main-box,\nhtml.uu-dark-mode #maincontainer,\nhtml.uu-dark-mode #page-footer,\nhtml.uu-dark-mode .pagelayout-standard,\nhtml.uu-dark-mode #topcourseimage {\n  background-color: #121212 !important;\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .card,\nhtml.uu-dark-mode .block,\nhtml.uu-dark-mode .block .header,\nhtml.uu-dark-mode .block .content,\nhtml.uu-dark-mode .bcmid,\nhtml.uu-dark-mode #frnt-footer,\nhtml.uu-dark-mode .course-content ul.topics li.section,\nhtml.uu-dark-mode .course-content ul.weeks li.section,\nhtml.uu-dark-mode #page-site-index #region-main .box,\nhtml.uu-dark-mode .que .history,\nhtml.uu-dark-mode .editor_atto,\nhtml.uu-dark-mode .editor_atto_toolbar,\nhtml.uu-dark-mode .qn_buttons .qnbutton,\nhtml.uu-dark-mode .path-mod-quiz #mod_quiz_navblock,\nhtml.uu-dark-mode .nav-tabs,\nhtml.uu-dark-mode .nav-tabs .nav-link.active,\nhtml.uu-dark-mode .course-content .section,\nhtml.uu-dark-mode .coursebox,\nhtml.uu-dark-mode .dashboard-card,\nhtml.uu-dark-mode .course-info-container,\nhtml.uu-dark-mode .activity-item,\nhtml.uu-dark-mode .que .formulation,\nhtml.uu-dark-mode .que .info,\nhtml.uu-dark-mode .que .outcome,\nhtml.uu-dark-mode .que .comment,\nhtml.uu-dark-mode .modal-content,\nhtml.uu-dark-mode .dropdown-menu,\nhtml.uu-dark-mode .popover,\nhtml.uu-dark-mode .list-group-item,\nhtml.uu-dark-mode .drawer,\nhtml.uu-dark-mode #nav-drawer,\nhtml.uu-dark-mode .breadcrumb,\nhtml.uu-dark-mode .course_category_tree .category > .info,\nhtml.uu-dark-mode .uu-pinned-widget,\nhtml.uu-dark-mode .uu-pinned-card {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode header,\nhtml.uu-dark-mode #adaptable-page-header-wrapper,\nhtml.uu-dark-mode #above-header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode #page-second-header,\nhtml.uu-dark-mode #page-navbar,\nhtml.uu-dark-mode .navbar,\nhtml.uu-dark-mode #header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode .secondary-navigation,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode .page-header-headings {\n  background-color: #181818 !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode h1, html.uu-dark-mode h2, html.uu-dark-mode h3,\nhtml.uu-dark-mode h4, html.uu-dark-mode h5, html.uu-dark-mode h6,\nhtml.uu-dark-mode p, html.uu-dark-mode li, html.uu-dark-mode label,\nhtml.uu-dark-mode td, html.uu-dark-mode th, html.uu-dark-mode dt, html.uu-dark-mode dd,\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text { color: #9aa0a6 !important; }\nhtml.uu-dark-mode a,\nhtml.uu-dark-mode a:visited,\nhtml.uu-dark-mode .btn-link { color: #64b5f6 !important; }\nhtml.uu-dark-mode table,\nhtml.uu-dark-mode .table,\nhtml.uu-dark-mode .generaltable,\nhtml.uu-dark-mode .generaltable th,\nhtml.uu-dark-mode .generaltable td,\nhtml.uu-dark-mode .user-grade td,\nhtml.uu-dark-mode .user-grade th {\n  background-color: #1a1a1a !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode .generaltable tbody tr:nth-of-type(odd) td { background-color: #202020 !important; }\nhtml.uu-dark-mode input:not([type=\"radio\"]):not([type=\"checkbox\"]):not([type=\"submit\"]):not([type=\"button\"]),\nhtml.uu-dark-mode textarea,\nhtml.uu-dark-mode select,\nhtml.uu-dark-mode .form-control,\nhtml.uu-dark-mode .custom-select,\nhtml.uu-dark-mode .form-select,\nhtml.uu-dark-mode .editor_atto_content {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .btn-secondary,\nhtml.uu-dark-mode .btn-outline-secondary {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .alert { background-color: #24303d !important; color: #e4e6eb !important; border-color: #345 !important; }\nhtml.uu-dark-mode hr { border-color: #333 !important; }\n/* Зображення, відео, плеєри та формули — без змін кольорів */\nhtml.uu-dark-mode img,\nhtml.uu-dark-mode video,\nhtml.uu-dark-mode iframe,\nhtml.uu-dark-mode .mediaplugin,\nhtml.uu-dark-mode .MathJax,\nhtml.uu-dark-mode svg image { filter: none !important; }\nhtml.uu-dark-mode ::selection { background: #2f5d8a; color: #fff; }\n\n/* ================= Смартфони та планшети ================= */\n@media (max-width: 768px) {\n  .uu-star-btn { padding: 8px 10px; font-size: 22px; }\n  .uu-pinned-grid { grid-template-columns: 1fr; }\n  .uu-clean-toggle span { display: none; } /* лише іконка в тісній шапці */\n  .uu-clean-toggle { min-width: 40px; min-height: 40px; justify-content: center; padding: 4px; }\n\n  /* Бічні панелі блоків приховані, поки не натиснуто кнопку */\n  html:not(.uu-blocks-open) #block-region-side-pre,\n  html:not(.uu-blocks-open) #block-region-side-post,\n  html:not(.uu-blocks-open) [data-region=\"blocks-column\"] { display: none !important; }\n  html.uu-blocks-open #block-region-side-pre,\n  html.uu-blocks-open #block-region-side-post,\n  html.uu-blocks-open [data-region=\"blocks-column\"] { display: block !important; width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }\n  /* Adaptable: основна колонка займає всю ширину, коли блоки сховані */\n  html:not(.uu-blocks-open) #region-main.span9,\n  html:not(.uu-blocks-open) #region-main[class*=\"col-\"] { flex: 0 0 100% !important; max-width: 100% !important; width: 100% !important; }\n  .uu-clean-toggle--floating { bottom: 76px; }\n\n  .uu-blocks-fab {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    position: fixed;\n    right: 14px;\n    bottom: 14px;\n    width: 52px;\n    height: 52px;\n    border-radius: 50%;\n    border: none;\n    background: var(--uu-accent);\n    color: #fff;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n    z-index: 9998;\n  }\n  .uu-toast { right: 12px; left: 12px; bottom: 76px; max-width: none; }\n  .uu-quiz-timer { top: 8px; right: 8px; font-size: 16px; padding: 6px 12px; }\n  .uu-tts { gap: 6px; }\n  .uu-tts__btn span { display: none; }\n  .uu-tts__btn { padding: 0 12px; }\n\n  /* Питання тесту: інфо-блок над питанням, а не збоку — тексту більше місця */\n  .que { flex-direction: column; }\n  .que .info { float: none !important; width: auto !important; margin: 0 0 8px !important; }\n  .que .content { margin-left: 0 !important; }\n\n  #region-main table.generaltable td,\n  #region-main table.generaltable th { white-space: nowrap; }\n}\n\nhtml.uu-dark-mode .uu-cat-search__input { background: transparent !important; border: none !important; }\n\n/* Темна тема: світлі вставки викладачів, банери, таймер тесту, коробки Moodle */\nhtml.uu-dark-mode #quiz-timer,\nhtml.uu-dark-mode .mod_label,\nhtml.uu-dark-mode .activity.label .contentwithoutlink,\nhtml.uu-dark-mode .box,\nhtml.uu-dark-mode .generalbox,\nhtml.uu-dark-mode .bg-white,\nhtml.uu-dark-mode .bg-light,\nhtml.uu-dark-mode .well,\nhtml.uu-dark-mode .quizinfo,\nhtml.uu-dark-mode .submissionstatustable,\nhtml.uu-dark-mode .card-footer,\nhtml.uu-dark-mode .card-header {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #3a3a3a !important;\n}\n/* Вбудовані кольори з HTML викладача (світлі фони, темний текст) */\nhtml.uu-dark-mode #region-main [style*=\"background\"]:not(img):not(video):not(.uu-quiz-timer) {\n  background-color: #1e1e1e !important;\n  background-image: none !important;\n}\nhtml.uu-dark-mode #region-main [style*=\"color\"]:not(img):not(video),\nhtml.uu-dark-mode #region-main font[color] {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .que .formulation { background-color: #17262d !important; border-color: #2c4a55 !important; }\nhtml.uu-dark-mode input[type=\"radio\"],\nhtml.uu-dark-mode input[type=\"checkbox\"] { accent-color: #64b5f6; }\nhtml.uu-dark-mode .uu-table-scroll { scrollbar-color: #555 #1a1a1a; }\nhtml.uu-dark-mode { scrollbar-color: #555 #121212; }\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode #page-wrapper { border-color: #333 !important; }\n\n/* ---------- Автовхід ---------- */\n.uu-login-overlay {\n  position: fixed; inset: 0; z-index: 100000;\n  display: flex; align-items: center; justify-content: center;\n  background: rgba(10, 18, 30, 0.82);\n}\n.uu-login-overlay__card {\n  display: flex; flex-direction: column; align-items: center; gap: 16px;\n  padding: 28px 36px; border-radius: 16px; background: #1e1e1e; color: #e4e6eb;\n  font: 600 20px/1.4 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n}\n.uu-login-overlay__card p { margin: 0; }\n.uu-login-overlay__spin {\n  width: 44px; height: 44px; border-radius: 50%;\n  border: 5px solid #333; border-top-color: #64b5f6; animation: uu-spin .8s linear infinite;\n}\n@keyframes uu-spin { to { transform: rotate(360deg); } }\n\n.uu-save-login {\n  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100000;\n  width: min(520px, calc(100vw - 24px)); padding: 18px 20px; border-radius: 14px;\n  background: #1e2a3a; color: #e4e6eb; border: 2px solid #64b5f6;\n  font: 16px/1.45 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.45);\n}\n.uu-save-login__title { margin: 0 0 6px; font-size: 19px; font-weight: 700; }\n.uu-save-login__text { margin: 0 0 14px; color: #b9c7da; }\n.uu-save-login__row { display: flex; gap: 10px; }\n.uu-save-login__row button {\n  min-height: 48px; padding: 0 18px; border-radius: 10px; border: none; cursor: pointer;\n  font: 700 16px/1 system-ui, sans-serif;\n}\n.uu-save-login__yes { flex: 1; background: #64b5f6; color: #0d1b2a; }\n.uu-save-login__no { background: #2e3b4d; color: #e4e6eb; }\n\n/* Темна тема: сторінка входу (Moodle 3.8 / Adaptable / 4.x) */\nhtml.uu-dark-mode .loginbox,\nhtml.uu-dark-mode .loginpanel,\nhtml.uu-dark-mode .login-container,\nhtml.uu-dark-mode .login-wrapper,\nhtml.uu-dark-mode .login,\nhtml.uu-dark-mode .signuppanel,\nhtml.uu-dark-mode #page-login-index .card,\nhtml.uu-dark-mode #page-login-index .card-body {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\n\n/* ---------- Озвучування (Piper) ---------- */\n.uu-tts { flex-direction: column; align-items: stretch; }\n.uu-tts__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.uu-tts__row--info { font-size: 14px; color: var(--uu-muted); gap: 14px; }\n.uu-tts__btn--main { background: var(--uu-accent) !important; color: #0d1b2a !important; border-color: var(--uu-accent) !important; font-weight: 700; }\nhtml:not(.uu-dark-mode) .uu-tts__btn--main { color: #fff !important; }\n.uu-tts__engine { font-weight: 600; }\n.uu-tts__caption {\n  margin: 4px 0 0; padding: 12px 14px; border-radius: 10px;\n  background: rgba(100, 181, 246, 0.12); border-left: 4px solid var(--uu-accent);\n  font-size: 20px; line-height: 1.5; color: var(--uu-text);\n}\n.uu-tts__caption[hidden] { display: none; }\n\n/* ---------- Панель ⚙ (userscript) ---------- */\n.uup-fab {\n  position: fixed; left: 14px; bottom: 14px; z-index: 99990;\n  width: 52px; height: 52px; border-radius: 50%; border: none;\n  background: #1e6fd9; color: #fff; font-size: 26px; line-height: 1;\n  box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;\n}\n.uup {\n  position: fixed; left: 12px; bottom: 76px; z-index: 99991;\n  width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 100px); overflow-y: auto;\n  padding: 12px; border-radius: 16px; background: #121212; color: #e4e6eb;\n  border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n  font: 15px/1.4 -apple-system, system-ui, sans-serif;\n}\n.uup * { box-sizing: border-box; }\n.uup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 17px; }\n.uup-x { width: 44px; height: 44px; border: none; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; font-size: 24px; }\n.uup-card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }\n.uup-card h3 { margin: 0 0 6px; font-size: 15px; color: #f5f7fb; }\n.uup-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }\n.uup-row > .uup-btn { flex: 1; }\n.uup-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-top: 1px solid #333; cursor: pointer; }\n.uup-switch:first-of-type { border-top: none; }\n.uup-switch__text { display: flex; flex-direction: column; }\n.uup-switch__text small { color: #9aa0a6; font-size: 12.5px; }\n.uup-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n.uup-switch__track { flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; background: #4a4a4a; transition: background .2s; }\n.uup-switch__track::after { content: \"\"; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }\n.uup-switch input:checked + .uup-switch__track { background: #64b5f6; }\n.uup-switch input:checked + .uup-switch__track::after { transform: translateX(22px); }\n.uup-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: #e4e6eb !important; font: 600 14px/1.2 inherit; text-decoration: none !important; }\n.uup-btn--sm { flex: none !important; width: 44px; padding: 0; font-size: 20px; }\n.uup-dl { display: block; padding: 8px 0; border-top: 1px solid #333; color: #e4e6eb !important; text-decoration: none !important; }\n.uup-dl:first-child { border-top: none; }\n.uup-dl__name { display: block; font-weight: 600; }\n.uup-dl__meta { display: block; color: #9aa0a6; font-size: 12.5px; }\n.uup-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #ef5350; color: #fff; font-size: 11.5px; font-weight: 700; }\n.uup-muted { color: #9aa0a6; margin: 4px 0; }\n.uup-err { color: #ef5350; margin: 4px 0; }\n.uup-ok { color: #7bd88f; margin: 4px 0 8px; font-weight: 600; }\n@media (max-width: 768px) { .uu-blocks-fab { right: 14px; } }\n";
   const put = () => (document.head || document.documentElement).appendChild(style);
   if (document.documentElement) put();
   else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
@@ -1207,162 +1408,463 @@ window.UUH = window.UUH || {};
   UUH._quiz = { parseSeconds, questionKey };
 })();
 
-/* ==== content/tts.js ==== */
-/* Модуль 5. Озвучування лекцій через нативний speechSynthesis (uk-UA). */
+/* ==== content/tts-normalize.js ==== */
+/* Підготовка тексту до озвучування: Piper (eSpeak uk) погано читає латиницю, абревіатури,
+ * символи, дати й скорочення. Тут усе це переводиться в зрозумілі українські слова. */
 (() => {
-  const UUH = window.UUH;
-  const PAGES = ['/mod/page/', '/mod/book/', '/mod/assign/'];
-  const RATES = [1, 1.25, 1.5];
-  const SKIP = 'nav, footer, script, style, noscript, button, .uu-tts, .uu-pinned-widget, .activity-navigation, .navitem, .btn, .sr-only, .visually-hidden, .accesshide, .action-menu, .dropdown-menu, #page-footer, .book_toc, .secondary-navigation';
+  const UUH = (window.UUH = window.UUH || {});
 
-  let queue = [];
-  let index = 0;
-  let rate = 1;
-  let voice = null;
-  let state = 'idle'; // idle | playing | paused
+  const plural = (n, one, few, many) => {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  };
 
-  function pickVoice() {
-    const voices = speechSynthesis.getVoices();
-    voice =
-      voices.find((v) => v.lang === 'uk-UA') ||
-      voices.find((v) => v.lang?.toLowerCase().startsWith('uk')) ||
-      null;
-    return voice;
+  const MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+
+  // Назви букв для читання абревіатур
+  const CYR_LETTERS = { А: 'а', Б: 'бе', В: 'ве', Г: 'ге', Ґ: 'ґе', Д: 'де', Е: 'е', Є: 'є', Ж: 'же', З: 'зе', И: 'и', І: 'і', Ї: 'ї', Й: 'йот', К: 'ка', Л: 'ел', М: 'ем', Н: 'ен', О: 'о', П: 'пе', Р: 'ер', С: 'ес', Т: 'те', У: 'у', Ф: 'еф', Х: 'ха', Ц: 'це', Ч: 'че', Ш: 'ша', Щ: 'ща', Ь: 'м’який знак', Ю: 'ю', Я: 'я' };
+  const LAT_LETTERS = { a: 'ей', b: 'бі', c: 'сі', d: 'ді', e: 'і', f: 'еф', g: 'джі', h: 'ейч', i: 'ай', j: 'джей', k: 'кей', l: 'ел', m: 'ем', n: 'ен', o: 'оу', p: 'пі', q: 'к’ю', r: 'ар', s: 'ес', t: 'ті', u: 'ю', v: 'ві', w: 'дабл ю', x: 'ікс', y: 'вай', z: 'зед' };
+  // Окремі латинські літери у формулах читаємо «математично»
+  const MATH_LETTERS = { x: 'ікс', y: 'ігрек', z: 'зет', a: 'а', b: 'бе', c: 'це', f: 'еф', g: 'же', h: 'аш', k: 'ка', n: 'ен', m: 'ем', p: 'пе', t: 'те', e: 'е', i: 'і', j: 'жи', r: 'ер', s: 'ес', u: 'у', v: 'ве', l: 'ель', d: 'де', o: 'о', q: 'ку', w: 'дубль ве' };
+
+  // Часті слова й терміни (латиниця → як говорять українською)
+  const DICT = {
+    microsoft: 'майкрософт', office: 'офіс', word: 'ворд', excel: 'ексель', powerpoint: 'пауерпоінт', outlook: 'аутлук',
+    windows: 'віндоуз', google: 'гугл', drive: 'драйв', docs: 'докс', zoom: 'зум', meet: 'міт', teams: 'тімз',
+    youtube: 'ютуб', telegram: 'телеграм', viber: 'вайбер', moodle: 'мудл', email: 'імейл', 'e-mail': 'імейл',
+    online: 'онлайн', offline: 'офлайн', javascript: 'джаваскрипт', java: 'джава', python: 'пайтон', html: 'ейч ті ем ел',
+    css: 'сі ес ес', sql: 'ес к’ю ел', github: 'гітхаб', internet: 'інтернет', web: 'веб', file: 'файл', browser: 'браузер',
+    ok: 'окей', it: 'ай ті', ai: 'ей ай', pdf: 'пі ді еф', usb: 'ю ес бі', url: 'ю ар ел', wifi: 'вай фай', 'wi-fi': 'вай фай',
+    pc: 'пі сі', id: 'ай ді', ms: 'ем ес', api: 'ей пі ай', app: 'еп', apple: 'еппл', android: 'андроїд', iphone: 'айфон',
+    ipad: 'айпед', chrome: 'хром', safari: 'сафарі', paint: 'пейнт', access: 'аксес', onedrive: 'ван драйв', skype: 'скайп'
+  };
+
+  const ABBR = [
+    [/\bі т\.\s?д\.(?=\s*(?:$|[\p{Lu}\d«"]))/gmu, 'і так далі.'], [/\bі т\.\s?п\.(?=\s*(?:$|[\p{Lu}\d«"]))/gmu, 'і тому подібне.'], [/\bі т\.\s?д\./gi, 'і так далі'], [/\bі т\.\s?п\./gi, 'і тому подібне'], [/\bт\.\s?д\./gi, 'так далі'], [/\bт\.\s?п\./gi, 'тому подібне'],
+    [/\bт\.\s?зв\./gi, 'так званий'], [/\bнапр\./gi, 'наприклад'], [/\bдив\./gi, 'дивіться'], [/\bтобт\./gi, 'тобто'],
+    [/\bвул\./gi, 'вулиця'], [/\bбуд\./gi, 'будинок'], [/\bкв\./gi, 'квартира'], [/\bобл\./gi, 'область'], [/\bм\.(?=\s*[А-ЯІЇЄҐ])/g, 'місто'],
+    [/\bст\.(?=\s*\d)/gi, 'стаття'], [/\bгл\./gi, 'глава'], [/\bрис\./gi, 'рисунок'], [/\bтабл\./gi, 'таблиця'], [/\bс\.(?=\s*\d)/g, 'сторінка'],
+    [/\bпроф\./gi, 'професор'], [/\bдоц\./gi, 'доцент'], [/\bвикл\./gi, 'викладач'], [/\bкаф\./gi, 'кафедра'], [/\bфак\./gi, 'факультет'],
+    [/\bгрн\b\.?/gi, 'гривень'], [/\bтис\./gi, 'тисяч'], [/\bмлн\b\.?/gi, 'мільйонів'], [/\bмлрд\b\.?/gi, 'мільярдів'],
+    [/\bкг\b/g, 'кілограмів'], [/\bкм\b/g, 'кілометрів'], [/\bсм\b/g, 'сантиметрів'], [/\bмм\b/g, 'міліметрів'], [/\bхв\b\.?/g, 'хвилин'], [/\bгод\b\.?/g, 'годин'],
+    [/\bн\.\s?е\./gi, 'нашої ери'], [/\bдо н\.\s?е\./gi, 'до нашої ери'], [/\bпр\.(?=\s)/gi, 'практична'], [/\bлаб\./gi, 'лабораторна'],
+    [/\bККР\b/g, 'контрольна робота'], [/\bПІБ\b/g, 'прізвище, імʼя, по батькові']
+  ];
+
+  const ROMAN = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+  const ORD_NEUTER = ['', 'перше', 'друге', 'третє', 'четверте', 'пʼяте', 'шосте', 'сьоме', 'восьме', 'девʼяте', 'десяте', 'одинадцяте', 'дванадцяте',
+    'тринадцяте', 'чотирнадцяте', 'пʼятнадцяте', 'шістнадцяте', 'сімнадцяте', 'вісімнадцяте', 'девʼятнадцяте', 'двадцяте', 'двадцять перше', 'двадцять друге'];
+  const romanToInt = (s) => {
+    let n = 0;
+    for (let i = 0; i < s.length; i++) {
+      const v = ROMAN[s[i]], nx = ROMAN[s[i + 1]] || 0;
+      n += v < nx ? -v : v;
+    }
+    return n;
+  };
+
+  const spellCyr = (w) => [...w].map((c) => CYR_LETTERS[c] || c).join(' ');
+  const spellLat = (w) => [...w.toLowerCase()].map((c) => LAT_LETTERS[c] || c).join(' ');
+
+  // Груба транслітерація англійського слова для читання українським голосом
+  function translit(word) {
+    const low = word.toLowerCase();
+    if (DICT[low]) return DICT[low];
+    let s = low
+      .replace(/tion/g, 'шн').replace(/sh/g, 'ш').replace(/ch/g, 'ч').replace(/th/g, 'т').replace(/ph/g, 'ф')
+      .replace(/oo/g, 'у').replace(/ee/g, 'і').replace(/ea/g, 'і').replace(/ck/g, 'к').replace(/qu/g, 'кв')
+      .replace(/ou/g, 'ау').replace(/ay/g, 'ей').replace(/ai/g, 'ей').replace(/ow/g, 'оу').replace(/oa/g, 'оу').replace(/igh/g, 'ай')
+      .replace(/y$/g, 'і').replace(/e$/g, '');
+    const map = { a: 'а', b: 'б', c: 'к', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'і', j: 'дж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'к', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', w: 'в', x: 'кс', y: 'й', z: 'з' };
+    return s.replace(/[a-z]/g, (c) => map[c] || c);
   }
 
+  UUH.ttsNormalize = (input) => {
+    let t = ' ' + String(input || '') + ' ';
+
+    // 1. Те, що читати не треба
+    t = t.replace(/https?:\/\/\S+|www\.\S+/gi, ' посилання ')
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, ' електронна адреса ')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+      .replace(/[•▪◦●○■□►▶✓✔☆★→←↑↓]/g, ', ')
+      .replace(/[«»"„“”]/g, ' ')
+      .replace(/[_*#|~^`]{2,}/g, ' ');
+
+    // 2. Скорочення
+    for (const [re, rep] of ABBR) {
+      // \b у JS не працює з кирилицею — замінюємо на Unicode-межі
+      const src = re.source.replace(/\\b/g, '(?:(?<![\\p{L}\\d])|(?![\\p{L}\\d]))');
+      t = t.replace(new RegExp(src, re.flags.includes('u') ? re.flags : re.flags + 'u'), rep);
+    }
+
+    // 3. Римські числа: «XX ст.» → «двадцяте століття», «II семестр» → «2 семестр»
+    t = t.replace(/\b([IVXLC]{1,6})\s*(ст\.|століття)/g, (m, r) => {
+      const n = romanToInt(r);
+      return (ORD_NEUTER[n] || String(n)) + ' століття';
+    });
+    t = t.replace(/\b([IVX]{1,5})\b(?=\s+(семестр|курс|модуль|розділ|частин|тем|рів|кварт|тиж|етап|ступ))/g, (m, r) => String(romanToInt(r)));
+
+    // 4. Дати, час, відсотки, діапазони
+    t = t.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*(?:р\.|року))?/g, (m, d, mo, y) => (MONTHS[+mo - 1] ? `${+d} ${MONTHS[+mo - 1]} ${y} року` : m));
+    t = t.replace(/\b(\d{1,2})\.(\d{1,2})\b(?=\s*(р\.|року))/g, (m, d, mo) => (MONTHS[+mo - 1] ? `${+d} ${MONTHS[+mo - 1]}` : m));
+    t = t.replace(/(^|[\s(])([ув])\s+(\d{4})\s*р\.?(?![\p{L}])/gu, '$1$2 $3 році').replace(/\b(\d{4})\s*р\.?(?![\p{L}])/gu, '$1 року').replace(/\b(\d{4})[-–](\d{2,4})\s*рр?\.?/g, (m, a, b) => `${a} – ${b.length === 2 ? a.slice(0, 2) + b : b} роки`);
+    t = t.replace(/\b(\d{1,2}):(\d{2})\b/g, (m, h, mi) => (mi === '00' ? `${+h} ${plural(+h, 'година', 'години', 'годин')}` : `${+h} ${mi.startsWith('0') ? 'нуль ' + mi[1] : mi}`));
+    t = t.replace(/(\d+(?:[.,]\d+)?)\s*%/g, (m, n) => `${n} ${/[.,]/.test(n) ? 'відсотка' : plural(parseInt(n, 10), 'відсоток', 'відсотки', 'відсотків')}`);
+    t = t.replace(/([А-ЯІЇЄҐA-Z]{1,6})-(\d+)(?:-(\d+))?/gu, (m, a, b, c) => `${a} ${b}${c ? ' ' + c : ''}`);
+    t = t.replace(/(\d)\s*[-–—]\s*(\d)/g, '$1 до $2');
+    t = t.replace(/(\d),(\d)/g, '$1 кома $2').replace(/(\d)\.(\d)/g, '$1 крапка $2');
+    t = t.replace(/№\s*/g, 'номер ').replace(/§\s*/g, 'параграф ').replace(/(\d)\s*°C/g, '$1 градусів за Цельсієм').replace(/°/g, ' градусів ');
+
+    // 5. Математика
+    t = t.replace(/(\S)\s*≈\s*(\S)/g, '$1 приблизно дорівнює $2').replace(/≤/g, ' менше або дорівнює ').replace(/≥/g, ' більше або дорівнює ')
+      .replace(/≠/g, ' не дорівнює ').replace(/√/g, ' корінь з ').replace(/∞/g, ' нескінченність ').replace(/π/g, ' пі ')
+      .replace(/(\S)\s*=\s*(\S)/g, '$1 дорівнює $2').replace(/([\w)])\s*[×*·]\s*([\w(])/g, '$1 помножити на $2')
+      .replace(/(\d)\s*\/\s*(\d)/g, '$1 поділити на $2').replace(/(\w|\))\s*\^\s*(\d+)/g, '$1 у степені $2')
+      .replace(/([a-zA-Z])²/g, '$1 у квадраті').replace(/([a-zA-Z])³/g, '$1 у кубі')
+      .replace(/(\S)\s+\+\s+(\S)/g, '$1 плюс $2').replace(/(\s)[−-](\s*\d)/g, '$1мінус$2').replace(/&/g, ' і ');
+    // f(x) → еф від ікс
+    t = t.replace(/\b([a-zA-Z])\s*\(\s*([a-zA-Z0-9])\s*\)/g, (m, f, a) => `${MATH_LETTERS[f.toLowerCase()] || f} від ${MATH_LETTERS[a.toLowerCase()] || a}`);
+    // x₀, x0 → ікс нуль
+    t = t.replace(/\b([a-zA-Z])([0-9₀-₉])\b/g, (m, l, d) => `${MATH_LETTERS[l.toLowerCase()] || l} ${'₀₁₂₃₄₅₆₇₈₉'.includes(d) ? '₀₁₂₃₄₅₆₇₈₉'.indexOf(d) : d}`);
+
+    // 6. Латиниця: окремі літери, абревіатури, слова
+    t = t.replace(/[A-Za-z][A-Za-z'’-]*/g, (w) => {
+      const low = w.toLowerCase();
+      if (DICT[low]) return DICT[low];
+      if (w.length === 1) return MATH_LETTERS[low] || LAT_LETTERS[low] || w;
+      if (/^[A-Z]{2,5}$/.test(w)) return spellLat(w);
+      return translit(w);
+    });
+
+    // 7. Великі літери кирилицею
+    //    заголовок (кілька СЛІВ ВЕЛИКИМИ поспіль) → звичайні слова; поодинока абревіатура (ІПЗ, ВНЗ) → по буквах
+    t = t.replace(/[А-ЯІЇЄҐ]{2,}(?:[ \t–-]+[А-ЯІЇЄҐ]{2,})+/gu, (m) => (/[А-ЯІЇЄҐ]{5,}/u.test(m) ? m.toLowerCase() : m));
+    t = t.replace(/(?<![\p{L}ʼ’'])([А-ЯІЇЄҐ]{2,4})(?![\p{L}ʼ’'])/gu, (m, w) => spellCyr(w));
+    t = t.replace(/(?<![\p{L}])([А-ЯІЇЄҐ]{5,})(?![\p{L}])/gu, (m, w) => w.toLowerCase());
+
+    // 8. Порядкові: «1-й» → «перший» (найчастіші)
+    const ORD = { '1-й': 'перший', '2-й': 'другий', '3-й': 'третій', '4-й': 'четвертий', '5-й': 'пʼятий', '1-а': 'перша', '2-а': 'друга', '3-я': 'третя', '1-ша': 'перша', '2-га': 'друга', '3-тя': 'третя' };
+    t = t.replace(/(?<!\d)\d-(й|а|я|ша|га|тя)(?![\p{L}])/gu, (m) => ORD[m] || m);
+
+    // 9. Апострофи та розділові знаки — для правильних пауз
+    t = t.replace(/[’']/g, 'ʼ').replace(/\s*\.{3}|…/g, '. ').replace(/\s*[;:]\s*/g, ', ').replace(/\(\s*/g, ', ').replace(/\s*\)/g, ', ')
+      .replace(/\s*[–—]\s*/g, ', ').replace(/\s+([,.!?])/g, '$1').replace(/([,.!?])(?=[^\s\d])/g, '$1 ')
+      .replace(/(,\s*){2,}/g, ', ').replace(/([.!?])\s*,/g, '$1').replace(/\s{2,}/g, ' ');
+    return t.trim();
+  };
+
+  /* Розбиття на шматки для синтезу: по реченнях, не довше max символів */
+  UUH.ttsChunk = (text, max = 280) => {
+    const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+    const out = [];
+    let cur = '';
+    for (const s of sentences) {
+      if ((cur + s).length > max && cur) { out.push(cur.trim()); cur = ''; }
+      if (s.length > max) {
+        for (const part of s.split(/(?<=,)\s+/)) {
+          if ((cur + part).length > max && cur) { out.push(cur.trim()); cur = ''; }
+          cur += part + ' ';
+        }
+      } else cur += s;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.filter((s) => /[\p{L}\p{N}]/u.test(s));
+  };
+})();
+
+/* ==== content/tts.js ==== */
+/* Модуль 5. Озвучування лекцій.
+ * Основний голос — Piper (uk_UA-tetiana-high) через локальний сервер на ПК.
+ * Якщо Piper не запущено (або це iPad) — системний голос speechSynthesis.
+ * Текст перед озвучуванням нормалізується (UUH.ttsNormalize), звук проходить обробку для чіткості. */
+(() => {
+  const UUH = window.UUH;
+  const PAGES = ['/mod/page/', '/mod/book/', '/mod/assign/', '/mod/forum/discuss.php', '/mod/lesson/', '/mod/glossary/'];
+  const RATES = [0.85, 1, 1.15, 1.25, 1.5];
+  const SKIP = 'nav, footer, script, style, noscript, button, select, .uu-tts, .uu-pinned-widget, .activity-navigation, .navitem, .btn, .sr-only, .visually-hidden, .accesshide, .action-menu, .dropdown-menu, #page-footer, .book_toc, .secondary-navigation, .uu-cat-search, .uup, .uup-fab';
+
+  // Налаштування Piper (як задав користувач): «оксамитова» Тетяна
+  const PIPER_BASE = { length_scale: 1.08, noise_scale: 0.55, noise_w: 0.65, sentence_silence: 0.35 };
+
+  const state = {
+    engine: null,          // 'piper' | 'browser'
+    queue: [],
+    index: 0,
+    status: 'idle',        // idle | playing | paused
+    rate: 1,
+    cache: new Map(),      // index -> Promise<AudioBuffer>
+    ctx: null,
+    chain: null,
+    source: null,
+    voice: null,
+    runId: 0
+  };
+  const ui = {};
+
+  const send = (msg) => browser.runtime.sendMessage(msg).catch(() => null);
+
+  /* ---------- Текст сторінки ---------- */
   function extractText() {
     const main = document.querySelector('#region-main [role="main"]') || document.querySelector('#region-main');
     if (!main) return '';
     const clone = main.cloneNode(true);
     clone.querySelectorAll(SKIP).forEach((n) => n.remove());
-    // Абзаци/заголовки розділяємо крапкою, щоб синтезатор робив паузи
-    clone.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, td, div, br').forEach((n) => n.append(document.createTextNode('. ')));
-    return clone.textContent.replace(/\s+/g, ' ').replace(/(\.\s*){2,}/g, '. ').trim();
+    clone.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, td, th, div, br, tr, dt, dd, blockquote').forEach((n) => n.append(document.createTextNode('. ')));
+    return clone.textContent.replace(/\s+/g, ' ').replace(/(\s*\.\s*){2,}/g, '. ').trim();
   }
 
-  /* Chrome обриває довгі фрази (~15 с) — ріжемо текст на шматки до ~220 символів по реченнях. */
-  function chunk(text, max = 220) {
-    const sentences = text.match(/[^.!?…]+[.!?…]*\s*/g) || [text];
-    const out = [];
-    let cur = '';
-    for (const s of sentences) {
-      if ((cur + s).length > max && cur) {
-        out.push(cur.trim());
-        cur = '';
+  /* ---------- Piper ---------- */
+  async function detectEngine() {
+    const h = await send({ type: 'uu:piper', op: 'health' });
+    state.engine = h && h.ok ? 'piper' : 'browser';
+    return state.engine;
+  }
+
+  function audioCtx() {
+    if (state.ctx) return state.ctx;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    // Обробка для розбірливості: прибрати гул, трохи підняти «присутність» голосу, вирівняти гучність
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80;
+    const presence = ctx.createBiquadFilter(); presence.type = 'peaking'; presence.frequency.value = 3000; presence.Q.value = 0.9; presence.gain.value = 2.5;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 7500; air.gain.value = 1.5;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -22; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.18;
+    const out = ctx.createGain(); out.gain.value = 1.25;
+    hp.connect(presence).connect(air).connect(comp).connect(out).connect(ctx.destination);
+    state.ctx = ctx;
+    state.chain = hp;
+    return ctx;
+  }
+
+  const b64ToBuf = (b64) => {
+    const bin = atob(b64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u.buffer;
+  };
+
+  function normalizeBuffer(buf) {
+    // вирівнювання піку до −1 дБ: тихі й гучні шматки звучать однаково
+    let peak = 0;
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+    }
+    if (peak > 0.001) {
+      const k = 0.89 / peak;
+      for (let c = 0; c < buf.numberOfChannels; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < d.length; i++) d[i] *= k;
       }
-      if (s.length > max) {
-        s.split(/(?<=[,;:])\s+/).forEach((part) => {
-          if ((cur + part).length > max && cur) { out.push(cur.trim()); cur = ''; }
-          cur += part + ' ';
-        });
-      } else cur += s;
     }
-    if (cur.trim()) out.push(cur.trim());
-    return out.filter((s) => /[\p{L}\p{N}]/u.test(s));
+    return buf;
   }
 
-  function speakNext() {
-    if (state !== 'playing') return;
-    if (index >= queue.length) return stop();
-    const u = new SpeechSynthesisUtterance(queue[index]);
-    u.lang = 'uk-UA';
-    if (voice) u.voice = voice;
-    u.rate = rate;
-    u.onend = () => { index++; speakNext(); };
-    u.onerror = (e) => {
-      if (e.error === 'interrupted' || e.error === 'canceled') return;
-      index++;
-      speakNext();
-    };
-    speechSynthesis.speak(u);
-    updateUI();
+  function synth(i) {
+    if (state.cache.has(i)) return state.cache.get(i);
+    const opts = { ...PIPER_BASE, length_scale: +(PIPER_BASE.length_scale / state.rate).toFixed(3) };
+    const p = send({ type: 'uu:piper', op: 'tts', text: state.queue[i], opts }).then(async (r) => {
+      if (!r || !r.ok) throw new Error('piper');
+      const buf = await audioCtx().decodeAudioData(b64ToBuf(r.b64));
+      return normalizeBuffer(buf);
+    });
+    state.cache.set(i, p);
+    return p;
   }
 
-  function play() {
-    if (state === 'paused') {
-      state = 'playing';
-      speechSynthesis.resume();
-      // деякі мобільні браузери не підтримують resume — перезапускаємо поточний шматок
-      setTimeout(() => {
-        if (state === 'playing' && !speechSynthesis.speaking) speakNext();
-      }, 300);
-      return updateUI();
+  async function playPiper(run) {
+    while (run === state.runId && state.index < state.queue.length) {
+      const i = state.index;
+      updateUI();
+      let buf;
+      try {
+        buf = await synth(i);
+      } catch (_) {
+        // Piper перестав відповідати — продовжуємо системним голосом
+        if (run !== state.runId) return;
+        state.engine = 'browser';
+        UUH.toast('Piper не відповідає — читаю системним голосом', 'warn');
+        return playBrowser(run);
+      }
+      // наперед готуємо 2 наступні шматки
+      for (let k = 1; k <= 2; k++) if (i + k < state.queue.length) synth(i + k).catch(() => {});
+      if (run !== state.runId) return;
+      await new Promise((resolve) => {
+        const src = state.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(state.chain);
+        src.onended = resolve;
+        state.source = src;
+        src.start();
+      });
+      state.source = null;
+      if (run !== state.runId) return;
+      state.cache.delete(i);
+      state.index++;
     }
-    const text = extractText();
-    if (!text) return UUH.toast('На сторінці немає тексту для озвучування', 'warn');
+    if (run === state.runId) stop();
+  }
+
+  /* ---------- Системний голос (запасний; на iPad — основний) ---------- */
+  function pickVoice() {
+    const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    state.voice = voices.find((v) => v.lang === 'uk-UA' && /lesya|леся|natalia|ostap|polina/i.test(v.name)) ||
+      voices.find((v) => v.lang === 'uk-UA') || voices.find((v) => v.lang?.toLowerCase().startsWith('uk')) || null;
+    return state.voice;
+  }
+
+  function playBrowser(run) {
+    if (!('speechSynthesis' in window)) return stop();
     pickVoice();
-    if (!voice) UUH.toast('Український голос не знайдено — буде використано стандартний голос системи', 'warn', 6000);
-    queue = chunk(text);
-    index = 0;
-    state = 'playing';
-    speechSynthesis.cancel();
+    const speakNext = () => {
+      if (run !== state.runId || state.status !== 'playing') return;
+      if (state.index >= state.queue.length) return stop();
+      updateUI();
+      const u = new SpeechSynthesisUtterance(state.queue[state.index]);
+      u.lang = 'uk-UA';
+      if (state.voice) u.voice = state.voice;
+      u.rate = 0.95 * state.rate;
+      u.onend = () => { if (run === state.runId) { state.index++; speakNext(); } };
+      u.onerror = (e) => { if (e.error === 'interrupted' || e.error === 'canceled') return; state.index++; speakNext(); };
+      speechSynthesis.speak(u);
+    };
+    state.browserNext = speakNext;
     speakNext();
   }
 
-  function pause() {
-    if (state !== 'playing') return;
-    state = 'paused';
-    speechSynthesis.pause();
+  /* ---------- Керування ---------- */
+  async function play() {
+    if (state.status === 'paused') {
+      state.status = 'playing';
+      if (state.engine === 'piper' && state.ctx) await state.ctx.resume();
+      else if (window.speechSynthesis) {
+        speechSynthesis.resume();
+        setTimeout(() => { if (state.status === 'playing' && !speechSynthesis.speaking) state.browserNext?.(); }, 300);
+      }
+      return updateUI();
+    }
+    const raw = extractText();
+    if (!raw) return UUH.toast('На сторінці немає тексту для озвучування', 'warn');
+    state.queue = UUH.ttsChunk(UUH.ttsNormalize(raw), 260);
+    state.index = 0;
+    state.cache.clear();
+    state.status = 'playing';
+    const run = ++state.runId;
+    updateUI();
+    if (state.engine === null) await detectEngine();
+    if (state.engine === 'piper') {
+      audioCtx();
+      await state.ctx.resume();
+      playPiper(run);
+    } else {
+      if (!pickVoice()) UUH.toast('Український системний голос не знайдено — встановіть Piper або голос «Українська» в налаштуваннях', 'warn', 7000);
+      playBrowser(run);
+    }
+  }
+
+  async function pause() {
+    if (state.status !== 'playing') return;
+    state.status = 'paused';
+    if (state.engine === 'piper' && state.ctx) await state.ctx.suspend();
+    else if (window.speechSynthesis) speechSynthesis.pause();
     updateUI();
   }
 
   function stop() {
-    state = 'idle';
-    index = 0;
-    speechSynthesis.cancel();
+    state.runId++;
+    state.status = 'idle';
+    state.index = 0;
+    state.cache.clear();
+    try { state.source?.stop(); } catch (_) {}
+    state.source = null;
+    if (state.ctx && state.ctx.state === 'suspended') state.ctx.resume();
+    if (window.speechSynthesis) speechSynthesis.cancel();
     updateUI();
   }
 
-  let ui = {};
-  function updateUI() {
-    if (!ui.panel) return;
-    ui.play.disabled = state === 'playing';
-    ui.pause.disabled = state !== 'playing';
-    ui.stop.disabled = state === 'idle';
-    ui.status.textContent =
-      state === 'playing' ? `Читаю… ${Math.min(index + 1, queue.length)}/${queue.length}` :
-      state === 'paused' ? 'Пауза' : '';
+  function seek(delta) {
+    if (state.status === 'idle') return;
+    const target = Math.max(0, Math.min(state.queue.length - 1, state.index + delta));
+    const wasPaused = state.status === 'paused';
+    state.runId++;
+    try { state.source?.stop(); } catch (_) {}
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    state.index = target;
+    state.status = 'playing';
+    const run = state.runId;
+    if (state.engine === 'piper') {
+      state.ctx.resume().then(() => playPiper(run));
+    } else playBrowser(run);
+    if (wasPaused) updateUI();
   }
 
-  function button(label, icon, onclick) {
-    return UUH.el('button', { type: 'button', class: 'uu-tts__btn', onclick, 'aria-label': label }, [
-      UUH.svgIcon(icon, 18),
+  async function setRate(r) {
+    state.rate = r;
+    await browser.storage.local.set({ ttsRate: r });
+    state.cache.clear(); // наступні шматки — з новою швидкістю
+  }
+
+  /* ---------- Інтерфейс ---------- */
+  function updateUI() {
+    if (!ui.panel) return;
+    const playing = state.status === 'playing';
+    ui.play.disabled = playing;
+    ui.pause.disabled = !playing;
+    ui.stop.disabled = state.status === 'idle';
+    ui.prev.disabled = ui.next.disabled = state.status === 'idle';
+    ui.engine.textContent = state.engine === 'piper' ? 'Голос: Тетяна (Piper)' : state.engine === 'browser' ? 'Голос: системний' : '';
+    const total = state.queue.length;
+    ui.status.textContent = state.status === 'idle' ? '' : `${state.status === 'paused' ? 'Пауза' : 'Читаю'} · ${Math.min(state.index + 1, total)} / ${total}`;
+    ui.caption.textContent = state.status === 'idle' ? '' : state.queue[state.index] || '';
+    ui.caption.hidden = state.status === 'idle';
+  }
+
+  function button(label, icon, onclick, cls = '') {
+    return UUH.el('button', { type: 'button', class: `uu-tts__btn ${cls}`, onclick, 'aria-label': label, title: label }, [
+      UUH.svgIcon(icon, 20),
       UUH.el('span', { text: label })
     ]);
   }
 
-  UUH.initTTS = () => {
-    if (!('speechSynthesis' in window)) return;
+  UUH.initTTS = async () => {
     if (!PAGES.some((p) => location.pathname.includes(p))) return;
     const main = document.querySelector('#region-main');
     if (!main || document.querySelector('.uu-tts')) return;
 
-    ui.play = button('Прослухати', UUH.ICONS.play, play);
+    const { ttsRate } = await browser.storage.local.get('ttsRate');
+    state.rate = RATES.includes(+ttsRate) ? +ttsRate : 1;
+
+    ui.play = button('Прослухати', UUH.ICONS.play, play, 'uu-tts__btn--main');
     ui.pause = button('Пауза', UUH.ICONS.pause, pause);
     ui.stop = button('Стоп', UUH.ICONS.stop, stop);
-    ui.rate = UUH.el('select', {
-      class: 'uu-tts__rate',
-      'aria-label': 'Швидкість читання',
-      onchange: (e) => {
-        rate = Number(e.target.value);
-        // нова швидкість — з поточного шматка
-        if (state === 'playing') { speechSynthesis.cancel(); setTimeout(speakNext, 50); }
-      }
-    }, RATES.map((r) => UUH.el('option', { value: r, text: `${r.toFixed(2).replace(/0$/, '')}x` })));
+    ui.prev = button('Назад', ['M11 17l-5-5 5-5', 'M18 17l-5-5 5-5'], () => seek(-1));
+    ui.next = button('Далі', ['M13 17l5-5-5-5', 'M6 17l5-5-5-5'], () => seek(1));
+    ui.rate = UUH.el('select', { class: 'uu-tts__rate', 'aria-label': 'Швидкість читання', onchange: (e) => setRate(+e.target.value) },
+      RATES.map((r) => UUH.el('option', { value: r, text: `${r}x`, selected: r === state.rate })));
+    ui.engine = UUH.el('span', { class: 'uu-tts__engine' });
     ui.status = UUH.el('span', { class: 'uu-tts__status', 'aria-live': 'polite' });
+    ui.caption = UUH.el('p', { class: 'uu-tts__caption', 'aria-live': 'off' });
     ui.panel = UUH.el('div', { class: 'uu-tts', role: 'region', 'aria-label': 'Озвучування лекції' }, [
-      UUH.el('span', { class: 'uu-tts__title' }, [UUH.svgIcon(UUH.ICONS.volume, 18), ' Озвучування']),
-      ui.play, ui.pause, ui.stop, ui.rate, ui.status
+      UUH.el('div', { class: 'uu-tts__row' }, [
+        UUH.el('span', { class: 'uu-tts__title' }, [UUH.svgIcon(UUH.ICONS.volume, 20), ' Озвучування']),
+        ui.play, ui.pause, ui.prev, ui.next, ui.stop, ui.rate
+      ]),
+      UUH.el('div', { class: 'uu-tts__row uu-tts__row--info' }, [ui.engine, ui.status]),
+      ui.caption
     ]);
     main.prepend(ui.panel);
     updateUI();
 
-    speechSynthesis.onvoiceschanged = pickVoice;
-    pickVoice();
-    window.addEventListener('pagehide', () => speechSynthesis.cancel());
+    if (window.speechSynthesis) speechSynthesis.onvoiceschanged = pickVoice;
+    detectEngine().then(updateUI);
+    window.addEventListener('pagehide', stop);
   };
 
-  UUH._tts = { chunk };
+  UUH._tts = { chunk: (t, m) => UUH.ttsChunk(t, m), state };
 })();
 
 /* ==== content/session.js ==== */

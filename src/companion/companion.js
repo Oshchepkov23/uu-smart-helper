@@ -61,8 +61,35 @@
     const v = speechSynthesis.getVoices();
     return v.find((x) => x.lang === 'uk-UA') || v.find((x) => x.lang?.toLowerCase().startsWith('uk')) || null;
   }
+  /* Piper (Тетяна) через локальний сервер; якщо його немає — системний голос */
+  let engine = null, audio = null, ahead = new Map();
+  const send = (m) => new Promise((res) => { try { api.runtime.sendMessage(m, (r) => { void api.runtime.lastError; res(r); }); } catch (_) { res(null); } });
+  async function detectEngine() {
+    if (engine) return engine;
+    const r = await send({ type: 'uu:piper', op: 'health' });
+    return (engine = r && r.ok ? 'piper' : 'browser');
+  }
+  function synth(i) {
+    if (!ahead.has(i)) ahead.set(i, send({ type: 'uu:piper', text: queue[i], opts: { length_scale: +(1.08 / rate).toFixed(3), noise_scale: 0.55, noise_w: 0.65, sentence_silence: 0.35 } }));
+    return ahead.get(i);
+  }
+  async function nextPiper() {
+    const my = idx;
+    const r = await synth(my);
+    if (my + 1 < queue.length) synth(my + 1);
+    if (!speaking || my !== idx) return;
+    if (!r || !r.ok) { engine = 'browser'; return next(); }
+    const bin = Uint8Array.from(atob(r.b64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bin], { type: 'audio/wav' }));
+    audio = new Audio(url);
+    audio.onended = () => { URL.revokeObjectURL(url); ahead.delete(my); if (speaking && my === idx) { idx++; next(); } };
+    audio.onerror = () => { engine = 'browser'; next(); };
+    audio.play().catch(() => { engine = 'browser'; next(); });
+    updatePanel();
+  }
   function next() {
     if (!speaking || idx >= queue.length) return stopSpeak();
+    if (engine === 'piper') return nextPiper();
     const u = new SpeechSynthesisUtterance(queue[idx]);
     u.lang = 'uk-UA';
     const v = voice();
@@ -73,17 +100,21 @@
     speechSynthesis.speak(u);
     updatePanel();
   }
-  function speak() {
-    if (!('speechSynthesis' in window)) return toast('Цей браузер не вміє озвучувати текст');
-    const text = pageText();
-    if (!text) return toast('На сторінці немає тексту для озвучування');
-    queue = chunk(text); idx = 0; speaking = true;
-    speechSynthesis.cancel();
+  async function speak() {
+    const raw = pageText();
+    if (!raw) return toast('На сторінці немає тексту для озвучування');
+    const norm = window.UUH?.ttsNormalize ? window.UUH.ttsNormalize(raw) : raw;
+    queue = window.UUH?.ttsChunk ? window.UUH.ttsChunk(norm, 260) : chunk(norm);
+    idx = 0; speaking = true; ahead = new Map();
+    try { speechSynthesis.cancel(); } catch (_) {}
+    await detectEngine();
+    if (engine === 'browser' && !('speechSynthesis' in window)) { speaking = false; return toast('Цей браузер не вміє озвучувати текст'); }
     next();
   }
   function stopSpeak() {
     speaking = false;
     try { speechSynthesis.cancel(); } catch (_) {}
+    if (audio) { try { audio.pause(); } catch (_) {} audio = null; }
     updatePanel();
   }
 
