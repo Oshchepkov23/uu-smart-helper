@@ -670,3 +670,22 @@ html[data-uu-scale="xlarge"] body, html[data-uu-scale="xlarge"] #page { font-siz
 /* «Зараз на сайті»: список людей ніколи не показуємо — лише кількість */
 .uu-online-hide, .uu-online ul, .uu-online ol, .uu-online .list, .uu-online .listentry, .uu-online .user, .uu-online .userpicture, .uu-online table, .uu-online img { display: none !important; }
 .uu-online-count { margin: 4px 0 !important; font-size: 16px; font-weight: 600; }
+
+/* ===== Бічні блоки: текст не налазить один на одного (на будь-якому масштабі) ===== */
+#block-region-side-pre .block, #block-region-side-post .block, [data-region="blocks-column"] .block, aside .block {
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere;
+}
+#block-region-side-pre .block *, #block-region-side-post .block *, [data-region="blocks-column"] .block *, aside .block * {
+  line-height: inherit !important;
+}
+/* величезні шрифти з HTML-вставок (font-size у style) — до читабельного розміру */
+#block-region-side-pre [style*="font-size"], #block-region-side-post [style*="font-size"], [data-region="blocks-column"] [style*="font-size"], aside .block [style*="font-size"] {
+  font-size: 1.05em !important;
+}
+#block-region-side-pre font[size], #block-region-side-post font[size], aside .block font[size] { font-size: 1.05em !important; }
+/* навігація: однаковий розмір пунктів */
+.block_navigation .content, .block_settings .content { font-size: 15px !important; }
+.block_navigation li, .block_settings li { margin: 2px 0; }
+html[data-uu-scale="large"] .block_navigation .content, html[data-uu-scale="large"] .block_settings .content { font-size: 17px !important; }
+html[data-uu-scale="xlarge"] .block_navigation .content, html[data-uu-scale="xlarge"] .block_settings .content { font-size: 19px !important; }
