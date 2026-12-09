@@ -173,3 +173,5 @@ body {
 html.dark .ok { color: #7bd88f; }
 #login-forget { width: 100%; margin-top: 6px; }
 [hidden] { display: none !important; }
+
+.scale-select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; background: var(--card, #1e1e1e); color: inherit; border: 1px solid rgba(127,127,127,.5); }

@@ -1,14 +1,14 @@
 
 /* ---------- Панель ⚙ (userscript) ---------- */
 .uup-fab {
-  position: fixed; left: 14px; bottom: 14px; z-index: 99990;
+  position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 99990;
   width: 52px; height: 52px; border-radius: 50%; border: none;
   background: #1e6fd9; color: #fff; font-size: 26px; line-height: 1;
   box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;
 }
 .uup {
   position: fixed; left: 12px; bottom: 76px; z-index: 99991;
-  width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 100px); overflow-y: auto;
+  width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 100px); max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: 12px; border-radius: 16px; background: #121212; color: #e4e6eb;
   border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,.5);
   font: 15px/1.4 -apple-system, system-ui, sans-serif;
@@ -40,3 +40,6 @@
 .uup-err { color: #ef5350; margin: 4px 0; }
 .uup-ok { color: #7bd88f; margin: 4px 0 8px; font-weight: 600; }
 @media (max-width: 768px) { .uu-blocks-fab { right: 14px; } }
+
+@media (max-height: 560px) { .uup { bottom: 8px; left: 76px; max-height: calc(100dvh - 16px); } }
+.uup-select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; border: 1px solid #444; }

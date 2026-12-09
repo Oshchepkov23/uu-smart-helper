@@ -115,7 +115,9 @@
   }
 
   UUH.initCleaner = async () => {
-    const { cleanMode, darkMode } = await browser.storage.local.get(['cleanMode', 'darkMode']);
+    const { cleanMode, darkMode, uiScale } = await browser.storage.local.get(['cleanMode', 'darkMode', 'uiScale']);
+    applyScale(uiScale);
+    browser.storage.onChanged.addListener((ch) => { if (ch.uiScale) applyScale(ch.uiScale.newValue); });
     markClutter();
     addHeaderToggle();
     applyClean(cleanMode !== false);
@@ -131,6 +133,11 @@
     }, 400);
   };
 
+  // Розмір тексту для слабкого зору: звичайний / великий / дуже великий
+  function applyScale(v) {
+    if (v === 'large' || v === 'xlarge') root.dataset.uuScale = v; else delete root.dataset.uuScale;
+  }
+  UUH.applyScale = applyScale;
   UUH.applyClean = applyClean;
   UUH.applyDark = applyDark;
 })();

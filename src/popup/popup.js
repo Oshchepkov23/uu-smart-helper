@@ -5,6 +5,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const $ = (sel) => document.querySelector(sel);
 
 /* ---------- Перемикачі ---------- */
+async function initScale() {
+  const sel = $('#ui-scale');
+  if (!sel) return;
+  sel.value = (await browser.storage.local.get('uiScale')).uiScale || 'normal';
+  sel.addEventListener('change', () => browser.storage.local.set({ uiScale: sel.value }));
+}
+
 async function initToggles() {
   const keys = ['darkMode', 'cleanMode', 'keepAlive', 'autoRefresh'];
   const stored = await browser.storage.local.get(keys);
@@ -272,6 +279,7 @@ async function loadQuizzes(force) {
 
 (async () => {
   await initToggles();
+  await initScale();
   await initFollowLinks();
   initLogin();
   $('#refresh').addEventListener('click', loadDeadlines);

@@ -535,10 +535,10 @@ html.uu-dark-mode .uu-chip--todo { color: #0d1b2a; }
 }
 html:not(.uu-dark-mode) .uu-ai { background: #fff; color: #1f2937; border-color: #d6dde8; }
 .uu-ai * { box-sizing: border-box; }
-.uu-ai__head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; border-bottom: 1px solid rgba(127,127,127,.25); flex-wrap: wrap; }
-.uu-ai__title { font-size: 18px; margin-right: 4px; }
-.uu-ai__sp { flex: 1; }
-.uu-ai__model { font-size: 13px; opacity: .7; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uu-ai__head { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); border-bottom: 1px solid rgba(127,127,127,.25); flex-wrap: nowrap; min-width: 0; }
+.uu-ai__title { font-size: 18px; margin-right: 4px; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.uu-ai__sp { flex: 1 1 0; min-width: 0; }
+.uu-ai__model { font-size: 13px; opacity: .7; min-width: 0; flex: 0 1 auto; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uu-ai select, .uu-ai input, .uu-ai textarea {
   font: inherit; color: inherit; background: rgba(127,127,127,.12); border: 1px solid rgba(127,127,127,.35); border-radius: 10px; padding: 8px 10px;
 }
@@ -607,3 +607,62 @@ html .uu-ai a.uu-ai__help { display: inline-block; margin: 4px 0; color: #64b5f6
 .uu-ai__md table a { color: #64b5f6 !important; }
 .uu-ai__pulse { background: #1e88e5 !important; color: #fff !important; animation: uu-pulse 1.2s ease-in-out infinite; }
 @keyframes uu-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(30,136,229,.7); } 50% { box-shadow: 0 0 0 8px rgba(30,136,229,0); } }
+
+/* ===================== Адаптація під пристрій ===================== */
+/* Користувач може змінити масштаб у ⚙ (html[data-uu-scale]) */
+.uu-ai__icon { flex: none; }
+.uu-ai__prov { flex: none; }
+.uu-ai-fab { bottom: calc(80px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); }
+/* Великі монітори: ширше вікно ШІ і більший текст */
+@media (min-width: 1600px) {
+  .uu-ai { width: 560px; font-size: 18px; }
+  html.uu-ai-open body { margin-left: 560px !important; }
+  .uu-quizzes { font-size: 18px; }
+}
+/* Планшет вертикально / вузькі ноутбуки: вікно ШІ поверх сторінки */
+@media (max-width: 899px) {
+  .uu-ai { width: min(520px, 100vw); }
+}
+/* Телефон */
+@media (max-width: 600px) {
+  .uu-ai { width: 100vw; font-size: 16px; }
+  .uu-ai__model { display: none; }
+  .uu-ai__title small { display: none; }
+  .uu-ai__icon { width: 40px; height: 44px; font-size: 21px; }
+  .uu-ai__title { font-size: 16px; }
+  .uu-ai__prov { max-width: 112px; padding: 4px 6px; font-size: 15px; }
+  .uu-ai__head { gap: 2px; padding-left: 10px; padding-right: 4px; }
+  .uu-ai-fab { min-width: 50px; height: 50px; font-size: 18px; bottom: calc(74px + env(safe-area-inset-bottom)); opacity: .92; }
+  .uu-quizzes { padding: 12px; font-size: 16px; }
+  .uu-quizzes__head h3 { font-size: 20px; }
+  .uu-quiz__name { font-size: 17px; }
+  .uu-ai__msg--me { max-width: 94%; }
+}
+/* Низький екран (телефон горизонтально, iPad з клавіатурою) — компактно */
+@media (max-height: 560px) {
+  .uu-ai__head { padding-top: 4px; padding-bottom: 4px; }
+  .uu-ai__icon { width: 38px; height: 38px; font-size: 19px; }
+  .uu-ai__quick { flex-wrap: nowrap; overflow-x: auto; padding-top: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .uu-ai__quick::-webkit-scrollbar { display: none; }
+  .uu-ai__quick button { flex: none; padding: 4px 10px; font-size: 14px; }
+  .uu-ai__bar { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .uu-ai__input { min-height: 40px; max-height: 80px; }
+  .uu-ai__attach, .uu-ai__send { width: 42px; height: 42px; }
+  .uu-ai__settings, .uu-ai__history { max-height: 48vh; }
+  .uu-ai__hello h4 { display: none; }
+  .uu-ai-fab { bottom: calc(68px + env(safe-area-inset-bottom)); height: 46px; min-width: 46px; }
+}
+/* Пальці: усі кнопки не менше 44 пікселів на сенсорних екранах */
+@media (pointer: coarse) {
+  .uu-ai__acts button, .uu-ai__quick button { min-height: 40px; }
+  .uu-tts__btn, .uu-quizzes__refresh, .uu-clean-toggle { min-height: 44px; }
+  .uu-quiz__name { padding: 4px 0; }
+}
+/* Масштаб тексту з налаштувань */
+html[data-uu-scale="large"] .uu-ai, html[data-uu-scale="large"] .uu-quizzes, html[data-uu-scale="large"] .uu-tts { font-size: 120%; }
+html[data-uu-scale="xlarge"] .uu-ai, html[data-uu-scale="xlarge"] .uu-quizzes, html[data-uu-scale="xlarge"] .uu-tts { font-size: 140%; }
+@media (prefers-reduced-motion: reduce) { .uu-ai__pulse { animation: none; } }
+html[data-uu-scale="large"] { font-size: 112.5% !important; }
+html[data-uu-scale="xlarge"] { font-size: 125% !important; }
+html[data-uu-scale="large"] body, html[data-uu-scale="large"] #page { font-size: 1.06rem; }
+html[data-uu-scale="xlarge"] body, html[data-uu-scale="xlarge"] #page { font-size: 1.12rem; }

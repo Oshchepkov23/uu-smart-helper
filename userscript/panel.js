@@ -65,6 +65,10 @@
         ]));
       });
     });
+    const scale = UUH.el('select', { class: 'uup-select', 'aria-label': 'Розмір тексту' }, [['normal', 'Звичайний'], ['large', 'Великий'], ['xlarge', 'Дуже великий']].map(([v, t]) => UUH.el('option', { value: v, text: t })));
+    browser.storage.local.get('uiScale').then((s) => { scale.value = s.uiScale || 'normal'; });
+    scale.addEventListener('change', () => browser.storage.local.set({ uiScale: scale.value }));
+    toggles.append(UUH.el('label', { class: 'uup-switch' }, [UUH.el('span', { class: 'uup-switch__text' }, [UUH.el('b', { text: 'Розмір тексту' }), UUH.el('small', { text: 'Портал і вікна помічника' })]), scale]));
     const loginBox = UUH.el('div');
     const dl = UUH.el('div');
     const panel = UUH.el('div', { class: 'uup', role: 'dialog', 'aria-label': 'UU Smart Helper' }, [
