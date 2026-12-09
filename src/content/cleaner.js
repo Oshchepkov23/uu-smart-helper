@@ -7,13 +7,34 @@
   const SIDE_REGIONS = '#block-region-side-pre, #block-region-side-post, [data-region="blocks-column"]';
   const ONLINE_TITLES = ['зараз на сайті', 'сейчас на сайте', 'online users'];
 
+  // «Зараз на сайті»: імен інших людей розширення не показує — лише їхню кількість
+  function onlineOnlyCount(block) {
+    block.classList.add('uu-clutter', 'uu-online');
+    if (block.querySelector('.uu-online-count')) return;
+    const txt = block.textContent || '';
+    const m = txt.match(/(?:хвилин|минут|minutes)[^\d]{0,6}([\d\s\u00a0]+)/i);
+    const n = m ? m[1].replace(/\D/g, '') : String(block.querySelectorAll('li').length || '');
+    const host = block.querySelector('.card-body') || block.querySelector('.content') || block;
+    const title = host.querySelector(':scope > .card-title, :scope > h2, :scope > h3, :scope > h5, :scope > .header');
+    const line = UUH.el('p', { class: 'uu-online-count', text: `👥 ${n || '—'} користувачів (імена приховано)` });
+    if (title) title.after(line); else host.prepend(line);
+    hideOnlineNames(block);
+  }
+  function hideOnlineNames(block) {
+    const host = block.querySelector('.card-body') || block.querySelector('.content') || block;
+    for (const el of host.children) {
+      if (el.matches('.uu-online-count, .card-title, h2, h3, h5, .header')) continue;
+      el.classList.add('uu-online-hide');
+    }
+  }
+
   function markClutter() {
-    // Блок «Зараз на сайті»
-    document.querySelectorAll('.block_online_users').forEach((b) => b.classList.add('uu-clutter'));
+    document.querySelectorAll('.block_online_users').forEach(onlineOnlyCount);
+    document.querySelectorAll('.uu-online').forEach(hideOnlineNames); // якщо блок оновився
     document.querySelectorAll('.block').forEach((block) => {
       const title = block.querySelector('.card-title, .header .title h2, .header h2, h5, h2, h3, .title');
       const text = UUH.normalize(title?.textContent);
-      if (text && ONLINE_TITLES.some((t) => text.includes(t))) block.classList.add('uu-clutter');
+      if (text && ONLINE_TITLES.some((t) => text.includes(t))) onlineOnlyCount(block);
     });
 
     // Застарілі банери/інструкції 2014–2020 — лише на головній
@@ -38,7 +59,7 @@
       UUH.el('span', { text: enabled ? `Сховано зайве (${n}) · показати` : 'Знову сховати зайве' })
     );
     btn.title = enabled
-      ? `UU Helper сховав ${n} зайвих блоків: «Зараз на сайті» та старі оголошення 2014–2020 рр. Натисніть, щоб їх показати.`
+      ? `UU Helper сховав ${n} зайвих блоків: «Зараз на сайті» (лише кількість, без імен) та старі оголошення 2014–2020 рр. Натисніть, щоб їх показати.`
       : 'Сховати «Зараз на сайті» та старі оголошення.';
     btn.setAttribute('aria-pressed', String(enabled));
     if (fromClick && !enabled && n) {

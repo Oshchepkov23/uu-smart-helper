@@ -666,3 +666,7 @@ html[data-uu-scale="large"] { font-size: 112.5% !important; }
 html[data-uu-scale="xlarge"] { font-size: 125% !important; }
 html[data-uu-scale="large"] body, html[data-uu-scale="large"] #page { font-size: 1.06rem; }
 html[data-uu-scale="xlarge"] body, html[data-uu-scale="xlarge"] #page { font-size: 1.12rem; }
+
+/* «Зараз на сайті»: список людей ніколи не показуємо — лише кількість */
+.uu-online-hide, .uu-online ul, .uu-online ol, .uu-online .list, .uu-online .listentry, .uu-online .user, .uu-online .userpicture, .uu-online table, .uu-online img { display: none !important; }
+.uu-online-count { margin: 4px 0 !important; font-size: 16px; font-weight: 600; }
