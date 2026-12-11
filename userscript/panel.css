@@ -43,3 +43,4 @@
 
 @media (max-height: 560px) { .uup { bottom: 8px; left: 76px; max-height: calc(100dvh - 16px); } }
 .uup-select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; border: 1px solid #444; }
+.uup-btn--check { flex: none !important; width: auto; padding: 0 12px; font-size: 14px; }

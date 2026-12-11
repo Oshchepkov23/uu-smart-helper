@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Автоматичний випуск після push у main (запускає .github/workflows/release.yml).
 
-  bump    — якщо змінено src/, а версію в src/manifest.json ні, піднімає останню цифру (1.5.2 -> 1.5.3)
+  bump    — якщо змінено код (src/, userscript/, installer/…), а версію в src/manifest.json ні, піднімає останню цифру (1.5.2 -> 1.5.3)
   commit  — комітить зібрані файли (download/, uu-smart-helper.user.js) і оновлює код закладки в README
 
 Встановлені розширення раз на 3 години порівнюють свою версію з src/manifest.json на GitHub
@@ -36,9 +36,9 @@ def bump():
         old = json.loads(git('show', f'{before}:src/manifest.json'))['version']
     except Exception:
         print('Не вдалося прочитати попередню версію'); return
-    changed = git('diff', '--name-only', before, 'HEAD', '--', 'src')
+    changed = git('diff', '--name-only', before, 'HEAD', '--', 'src', 'userscript', 'installer', 'piper', 'web-tts')
     if not changed:
-        print('src/ не змінено — версію не чіпаю'); return
+        print('Код не змінено — версію не чіпаю'); return
     if version() != old:
         print(f'Версію вже змінено вручну: {old} -> {version()}'); return
     m = json.loads(MANIFEST.read_text(encoding='utf-8'))

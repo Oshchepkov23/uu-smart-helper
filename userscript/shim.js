@@ -3,6 +3,9 @@
   const DEFAULTS = { darkMode: true, cleanMode: true, keepAlive: true, autoRefresh: true, pinnedCourses: [] };
   const listeners = [];
   const gm = typeof GM !== 'undefined' ? GM : null;
+  // Закладка підвантажує скрипт з jsDelivr; Userscripts/Tampermonkey вставляють його інакше
+  const viaBookmark = /jsdelivr\.net/.test((document.currentScript && document.currentScript.src) || '');
+  const VERSION = (gm && gm.info && gm.info.script && gm.info.script.version) || '__UU_VERSION__';
 
   async function getOne(key) {
     if (gm && gm.getValue) {
@@ -117,10 +120,10 @@
       }
       case 'uu:update-status': {
         const U = globalThis.UUUpdate;
-        const current = (gm && gm.info && gm.info.script && gm.info.script.version) || '__UU_VERSION__';
+        const current = VERSION;
         if (!U) return { current, available: false };
         const st = await U.check({ get: getOne, set: setOne }, current, { force: !!msg.force });
-        return { ...st, mode: gm ? 'userscript' : 'bookmarklet', userscriptUrl: U.userscriptUrl, readmeUrl: U.readmeUrl };
+        return { ...st, mode: viaBookmark ? 'bookmarklet' : 'userscript', userscriptUrl: U.userscriptUrl, readmeUrl: U.readmeUrl };
       }
       case 'uu:update-start': return { ok: false };
       case 'uu:creds-clear': for (const k of ['autoLogin', 'autoLoginInvalid', 'autoLoginPaused', 'pendingLogin']) await removeOne(k); return { ok: true };
@@ -134,7 +137,7 @@
       id: 'uu-userscript',
       sendMessage: (msg) => handle(msg),
       onMessage: { addListener() {} },
-      getManifest: () => ({ version: (typeof GM !== 'undefined' && GM.info && GM.info.script && GM.info.script.version) || 'userscript' })
+      getManifest: () => ({ version: VERSION, uuMode: viaBookmark ? 'bookmarklet' : 'userscript' })
     }
   };
   globalThis.UU_CONST = Object.freeze({ ORIGIN: 'https://vo.uu.edu.ua', DEFAULTS });

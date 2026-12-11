@@ -51,6 +51,41 @@
     }
   }
 
+  /* Версія + перевірка оновлень (працює навіть коли портал на техроботах) */
+  function versionCard() {
+    const m = browser.runtime.getManifest();
+    const how = m.uuMode === 'bookmarklet' ? 'закладка «UU»' : 'застосунок Userscripts';
+    const status = UUH.el('p', { class: 'uup-muted', 'aria-live': 'polite' });
+    const actions = UUH.el('div', { class: 'uup-row' });
+    const show = (st, manual) => {
+      actions.replaceChildren();
+      if (!st || (!st.latest && manual)) { status.className = 'uup-err'; status.textContent = 'Не вдалося перевірити — немає зв’язку з GitHub.'; return; }
+      if (st.available) {
+        status.className = 'uup-ok';
+        status.textContent = `Є нова версія ${st.latest}.` + (st.notes ? ` ${st.notes.replace(/[.!?]?$/, '.')}` : '');
+        actions.append(st.mode === 'bookmarklet'
+          ? UUH.el('a', { class: 'uup-btn', href: st.readmeUrl, target: '_blank', rel: 'noopener', text: 'Новий код закладки' })
+          : UUH.el('a', { class: 'uup-btn', href: st.userscriptUrl, target: '_blank', rel: 'noopener', text: 'Оновити' }));
+        if (st.mode !== 'bookmarklet') status.textContent += ' Натисніть «Оновити», потім «аА» → Userscripts → Update.';
+      } else if (st.latest) {
+        status.className = 'uup-muted';
+        status.textContent = 'У вас найновіша версія.';
+      } else {
+        status.textContent = '';
+      }
+    };
+    const check = UUH.el('button', { type: 'button', class: 'uup-btn uup-btn--check', text: 'Перевірити оновлення', onclick: async () => {
+      status.className = 'uup-muted'; status.textContent = 'Перевіряю…';
+      show(await send('uu:update-status', { force: true }).catch(() => null), true);
+    } });
+    send('uu:update-status').then((st) => show(st, false), () => {});
+    return UUH.el('div', { class: 'uup-card' }, [
+      UUH.el('div', { class: 'uup-row' }, [UUH.el('h3', { text: `Версія ${m.version}` }), check]),
+      UUH.el('p', { class: 'uup-muted', text: `Встановлено через: ${how}` }),
+      status, actions
+    ]);
+  }
+
   function openPanel() {
     if (document.querySelector('.uup')) return document.querySelector('.uup').remove();
     const toggles = UUH.el('div', { class: 'uup-card' }, [UUH.el('h3', { text: 'Налаштування' })]);
@@ -73,9 +108,10 @@
     const dl = UUH.el('div');
     const panel = UUH.el('div', { class: 'uup', role: 'dialog', 'aria-label': 'UU Smart Helper' }, [
       UUH.el('div', { class: 'uup-head' }, [
-        UUH.el('b', { text: 'UU Smart Helper' }),
+        UUH.el('b', { text: `UU Smart Helper ${browser.runtime.getManifest().version}` }),
         UUH.el('button', { type: 'button', class: 'uup-x', 'aria-label': 'Закрити', text: '×', onclick: () => panel.remove() })
       ]),
+      versionCard(),
       toggles,
       UUH.el('div', { class: 'uup-card' }, [UUH.el('h3', { text: 'Автовхід' }), loginBox]),
       UUH.el('div', { class: 'uup-card' }, [
