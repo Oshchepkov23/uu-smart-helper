@@ -53,6 +53,12 @@ if (-not (Test-Path (Join-Path $target 'manifest.json'))) { throw 'Не вдал
 Say "  Розширення розпаковано в папку:" 'Green'
 Say "  $target" 'White'
 
+# ---------- Оновлення в один клік (посилання uuhelper://update) ----------
+if (Get-Command Register-UUUpdater -ErrorAction SilentlyContinue) {
+  try { $null = Register-UUUpdater $target; Say '  [OK] Оновлення в один клік увімкнено (кнопка «Оновити» в розширенні).' 'Green' }
+  catch { Say "  Оновлення в один клік не налаштовано: $($_.Exception.Message)" 'Yellow' }
+}
+
 # ---------- 3. Шлях — у буфер обміну ----------
 try { Set-Clipboard -Value $target; $clip = $true } catch { $clip = $false }
 

@@ -20,6 +20,14 @@
     <button id="perm-btn" class="btn btn--primary" type="button">Надати доступ</button>
   </section>
 
+  <section id="upd-banner" class="banner banner--update" hidden aria-live="polite">
+    <p id="upd-text"></p>
+    <div class="upd-row">
+      <button id="upd-btn" class="btn btn--primary" type="button">Оновити зараз</button>
+      <a id="upd-bat" class="btn" href="#" target="_blank" rel="noopener" hidden>Інсталятор (.bat)</a>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="settings-title">
     <h2 id="settings-title">Налаштування</h2>
     <label class="switch">
@@ -115,6 +123,11 @@
     <a class="btn" href="https://vo.uu.edu.ua/my/" target="_blank" rel="noopener">Особистий кабінет</a>
     <a class="btn" href="https://vo.uu.edu.ua/grade/report/overview/index.php" target="_blank" rel="noopener">Оцінки</a>
   </nav>
+
+  <p class="version muted">
+    Версія <span id="ver"></span> ·
+    <button id="upd-check" class="linkish" type="button">Перевірити оновлення</button>
+  </p>
 
   <script src="../shared/api.js"></script>
   <script src="../shared/deadlines.js"></script>

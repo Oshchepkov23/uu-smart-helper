@@ -18,10 +18,16 @@ GECKO_ID = "uu-smart-helper@vitosdray"
 
 def pack(target: Path, manifest: dict) -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
+        # Фіксована дата файлів — однаковий вміст дає однаковий zip (без зайвих комітів збірки)
+        def put(name: str, data: bytes) -> None:
+            info = zipfile.ZipInfo(name, date_time=(2024, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, data)
         for f in sorted(SRC.rglob("*")):
             if f.is_file() and f.name != "manifest.json" and not f.name.startswith("."):
-                zf.write(f, f.relative_to(SRC).as_posix())
-        zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+                put(f.relative_to(SRC).as_posix(), f.read_bytes())
+        put("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"))
     print(f"✔ {target.relative_to(ROOT)}  ({target.stat().st_size // 1024} KB)")
 
 

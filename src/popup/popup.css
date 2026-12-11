@@ -175,3 +175,8 @@ html.dark .ok { color: #7bd88f; }
 [hidden] { display: none !important; }
 
 .scale-select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; background: var(--card, #1e1e1e); color: inherit; border: 1px solid rgba(127,127,127,.5); }
+
+.banner--update { border-color: #43a047; }
+.upd-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.version { text-align: center; margin: 12px 0 4px; font-size: 13px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }

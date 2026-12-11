@@ -33,6 +33,12 @@ $ver = (Get-Content (Join-Path $target 'manifest.json') -Raw -Encoding UTF8 | Co
 Say "  [OK] Файли оновлено: $target (версія $ver)" 'Green'
 Rep "Папка: $target, версія файлів $ver"
 
+# ---------- Оновлення в один клік (посилання uuhelper://update) ----------
+if (Get-Command Register-UUUpdater -ErrorAction SilentlyContinue) {
+  try { $null = Register-UUUpdater $target; Say '  [OK] Оновлення в один клік увімкнено (кнопка «Оновити» в розширенні).' 'Green' }
+  catch { Say "  Оновлення в один клік не налаштовано: $($_.Exception.Message)" 'Yellow' }
+}
+
 # ---------- 2. Chrome ----------
 $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") |
   Where-Object { Test-Path $_ } | Select-Object -First 1

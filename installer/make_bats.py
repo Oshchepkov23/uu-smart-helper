@@ -12,7 +12,11 @@ def build(ps_file, out, title):
   Say '  розширення запитає «Входити автоматично?» — натисніть «Так». Більше пароль не потрібен.' 'Green'""")
     srv=(ROOT/'piper'/'uu-piper-server.ps1').read_text(encoding='utf-8')
     assert "'@" not in srv
-    ps = "$PiperServerScript = @'\n" + srv.rstrip('\n') + "\n'@\n" + ps
+    upd=(HERE/'uu-update.ps1').read_text(encoding='utf-8')
+    assert "'@" not in upd
+    ps = ("$PiperServerScript = @'\n" + srv.rstrip('\n') + "\n'@\n"
+          + "$UpdaterScript = @'\n" + upd.rstrip('\n') + "\n'@\n"
+          + (HERE/'register-updater.ps1').read_text(encoding='utf-8') + ps)
     head = f'''@echo off
 setlocal
 title {title}

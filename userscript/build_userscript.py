@@ -9,7 +9,7 @@ WT_FILES=['ort.wasm.min.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded
 wt_ref=os.environ.get('WEBTTS_REF') or subprocess.run(['git','log','-1','--format=%H','--','web-tts'],cwd=ROOT,capture_output=True,text=True).stdout.strip() or 'main'
 WEBTTS={'base':f'https://cdn.jsdelivr.net/gh/Oshchepkov23/uu-smart-helper@{wt_ref}/web-tts/','files':{f:hashlib.sha256((WT/f).read_bytes()).hexdigest() for f in WT_FILES}}
 css=rd(SRC/'content/content.css')+rd(US/'panel.css')
-main_parts=['content/utils.js','shared/deadlines.js','shared/quizzes.js','content/cleaner.js','content/courses.js','content/quiz-guard.js','content/quizzes.js','content/tts-normalize.js','__webpiper__','content/tts.js','content/session.js','content/autologin.js','content/live.js','content/ai-files.js','content/ai.js']
+main_parts=['shared/update-check.js','content/utils.js','shared/deadlines.js','shared/quizzes.js','content/cleaner.js','content/courses.js','content/quiz-guard.js','content/quizzes.js','content/tts-normalize.js','__webpiper__','content/tts.js','content/session.js','content/autologin.js','content/live.js','content/ai-files.js','content/ai.js','content/update.js']
 out=f'''// ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper

@@ -1,0 +1,48 @@
+# Після кожного push у main: збирає розширення, інсталятор і userscript, піднімає версію.
+# Усі, у кого встановлено UU Smart Helper, протягом кількох годин побачать «Вийшла нова версія».
+name: Випуск оновлення
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'installer/**'
+      - 'piper/**'
+      - 'userscript/**'
+      - 'web-tts/**'
+      - 'build.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Підняти версію, якщо її не змінили вручну
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 .github/scripts/release.py bump
+
+      - name: Зібрати
+        run: |
+          python3 build.py
+          python3 installer/make_bats.py
+          python3 userscript/build_userscript.py
+          cp dist/uu-smart-helper-chromium.zip dist/UU-Smart-Helper-Install.bat dist/UU-Smart-Helper-Fix.bat download/
+          cp dist/uu-smart-helper.user.js uu-smart-helper.user.js
+
+      - name: Закомітити збірку
+        run: |
+          python3 .github/scripts/release.py commit
+          git push origin HEAD:main

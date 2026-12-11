@@ -115,6 +115,14 @@
         const a = await getOne('autoLogin');
         return { username: a ? a.u : null, invalid: !!(await getOne('autoLoginInvalid')), paused: !!(await getOne('autoLoginPaused')) };
       }
+      case 'uu:update-status': {
+        const U = globalThis.UUUpdate;
+        const current = (gm && gm.info && gm.info.script && gm.info.script.version) || '__UU_VERSION__';
+        if (!U) return { current, available: false };
+        const st = await U.check({ get: getOne, set: setOne }, current, { force: !!msg.force });
+        return { ...st, mode: gm ? 'userscript' : 'bookmarklet', userscriptUrl: U.userscriptUrl, readmeUrl: U.readmeUrl };
+      }
+      case 'uu:update-start': return { ok: false };
       case 'uu:creds-clear': for (const k of ['autoLogin', 'autoLoginInvalid', 'autoLoginPaused', 'pendingLogin']) await removeOne(k); return { ok: true };
       default: return undefined;
     }

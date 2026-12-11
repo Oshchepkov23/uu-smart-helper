@@ -1,5 +1,7 @@
 /* UU Smart Helper — фоновий скрипт (Chromium: service worker, Firefox: event page) */
 const api = globalThis.browser?.runtime ? globalThis.browser : globalThis.chrome;
+// Chromium (service worker) підключає перевірку оновлень тут; Firefox — через background.scripts у manifest
+if (typeof importScripts === 'function' && !globalThis.UUUpdate) importScripts('../shared/update-check.js');
 
 const ORIGIN = 'https://vo.uu.edu.ua';
 const KEEP_ALIVE_ALARM = 'uu_keep_alive';
@@ -169,6 +171,10 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return { ok: true, loggedIn: await backgroundLogin() };
       case 'uu:piper':
         return piper(msg);
+      case 'uu:update-status':
+        return updateStatus(!!msg.force);
+      case 'uu:update-start':
+        return startUpdate(fromExtension && !fromPortal);
       case 'uu:creds-clear':
         if (!fromExtension) return { ok: false };
         await clearCreds();
@@ -223,18 +229,23 @@ async function touchSession() {
   }
 }
 
-api.runtime.onInstalled.addListener(async () => {
+api.runtime.onInstalled.addListener(async (details) => {
   await ensureDefaults();
   await ensureAlarm();
+  await ensureUpdateAlarm();
+  if (details?.reason === 'update') await afterUpdate(details.previousVersion);
 });
 
 api.runtime.onStartup.addListener(async () => {
   await ensureDefaults();
   await ensureAlarm();
+  await ensureUpdateAlarm();
   await touchSession(); // одразу після запуску браузера — вхід, якщо потрібно
+  await updateStatus(false);
 });
 
 api.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name === UPDATE_ALARM) { await updateStatus(false); return; }
   if (alarm.name !== KEEP_ALIVE_ALARM) return;
   const { keepAlive } = await api.storage.local.get('keepAlive');
   if (keepAlive === false) return;
@@ -304,4 +315,89 @@ if (api.webNavigation) {
   });
 
   api.tabs.onRemoved.addListener((tabId) => setLinked(tabId, false));
+}
+
+/* =================== Оновлення з GitHub =================== */
+/*
+ * Раз на 3 години порівнюємо свою версію з src/manifest.json на GitHub.
+ * Є новіша — значок «NEW» на іконці, банер на порталі та в меню розширення.
+ * «Оновити» на Windows відкриває uuhelper://update — це посилання реєструє інсталятор (.bat):
+ * PowerShell завантажує свіжий zip з GitHub і замінює файли в папці розширення.
+ * Розпаковане розширення читає файли з диска, тож ми бачимо нову версію manifest.json
+ * і перезапускаємо себе (runtime.reload) — налаштування в storage зберігаються.
+ */
+const UPDATE_ALARM = 'uu_update_check';
+const isWindows = () => /Windows/i.test(globalThis.navigator?.userAgent || '');
+const isFirefox = () => typeof api.runtime.getBrowserInfo === 'function';
+
+async function ensureUpdateAlarm() {
+  if (!(await api.alarms.get(UPDATE_ALARM))) api.alarms.create(UPDATE_ALARM, { delayInMinutes: 2, periodInMinutes: 180 });
+}
+
+async function updateStatus(force) {
+  const current = api.runtime.getManifest().version;
+  if (!globalThis.UUUpdate) return { current, available: false };
+  const store = {
+    get: async (k) => (await api.storage.local.get(k))[k],
+    set: (k, v) => api.storage.local.set({ [k]: v })
+  };
+  const st = await globalThis.UUUpdate.check(store, current, { force });
+  const mode = isFirefox() ? 'firefox' : isWindows() ? 'windows' : 'other';
+  try {
+    await api.action.setBadgeText({ text: st.available ? 'NEW' : '' });
+    if (st.available) await api.action.setBadgeBackgroundColor({ color: '#2e7d32' });
+  } catch (_) {}
+  const { uuUpdateBusy } = await api.storage.local.get('uuUpdateBusy');
+  return { ...st, mode, busy: !!(uuUpdateBusy && Date.now() - uuUpdateBusy < 120000), ...urls() };
+}
+
+function urls() {
+  const U = globalThis.UUUpdate || {};
+  return { batUrl: U.batUrl, readmeUrl: U.readmeUrl };
+}
+
+let watching = false;
+async function diskVersion() {
+  try {
+    const r = await fetch(api.runtime.getURL('manifest.json') + '?t=' + Date.now(), { cache: 'no-store' });
+    return (await r.json()).version;
+  } catch (_) {
+    return null; // файли саме замінюються
+  }
+}
+
+/* Чекаємо, поки PowerShell підмінить файли, і перезапускаємо розширення. */
+async function startUpdate(openProtocol) {
+  if (openProtocol) {
+    try { await api.tabs.create({ url: 'uuhelper://update', active: true }); } catch (_) {}
+  }
+  await api.storage.local.set({ uuUpdateBusy: Date.now() });
+  if (watching) return { ok: true, watching: true };
+  watching = true;
+  const current = api.runtime.getManifest().version;
+  const until = Date.now() + 120000;
+  (async () => {
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 1500));
+      await api.storage.local.get('uuUpdateBusy'); // виклик API не дає воркеру заснути
+      const v = await diskVersion();
+      if (v && v !== current) {
+        await new Promise((r) => setTimeout(r, 2500)); // даємо дописати решту файлів
+        await api.storage.local.set({ uuUpdatedFrom: current });
+        api.runtime.reload();
+        return;
+      }
+    }
+    watching = false;
+    await api.storage.local.remove('uuUpdateBusy');
+  })();
+  return { ok: true };
+}
+
+async function afterUpdate(previousVersion) {
+  await api.storage.local.remove(['uuUpdateBusy', 'uuUpdateDismissed']);
+  const { uuUpdatedFrom } = await api.storage.local.get('uuUpdatedFrom');
+  await api.storage.local.set({ uuUpdatedTo: { from: uuUpdatedFrom || previousVersion, to: api.runtime.getManifest().version, at: Date.now() } });
+  await api.storage.local.remove('uuUpdatedFrom');
+  await updateStatus(true);
 }

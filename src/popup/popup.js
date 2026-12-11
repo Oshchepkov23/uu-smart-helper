@@ -277,7 +277,54 @@ async function loadQuizzes(force) {
   }
 }
 
+/* ---------- Оновлення з GitHub ---------- */
+async function initUpdate() {
+  $('#ver').textContent = browser.runtime.getManifest().version;
+  const banner = $('#upd-banner');
+  const text = $('#upd-text');
+  const btn = $('#upd-btn');
+  const bat = $('#upd-bat');
+  const render = (st, manual) => {
+    if (!st || !st.available) {
+      banner.hidden = !manual;
+      if (manual) {
+        text.textContent = st && st.latest ? `У вас найновіша версія (${st.current}).` : 'Не вдалося перевірити — немає зв’язку з GitHub.';
+        btn.hidden = true;
+        bat.hidden = true;
+      }
+      return;
+    }
+    banner.hidden = false;
+    text.textContent = `Вийшла нова версія ${st.latest} (у вас ${st.current}).` + (st.notes ? ` ${st.notes}` : '');
+    bat.href = st.batUrl || '#';
+    if (st.mode !== 'windows') {
+      btn.hidden = true;
+      bat.hidden = false;
+      bat.textContent = 'Інструкція';
+      bat.href = st.readmeUrl || '#';
+    } else {
+      btn.hidden = false;
+      bat.hidden = true;
+    }
+  };
+  render(await browser.runtime.sendMessage({ type: 'uu:update-status' }).catch(() => null), false);
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    text.textContent = 'Відкриється вкладка — на питання «Відкрити Windows PowerShell?» натисніть «Відкрити». ' +
+      'Через кілька секунд розширення перезапуститься само. Якщо нічого не сталося — запустіть інсталятор (.bat) один раз.';
+    bat.hidden = false;
+    bat.textContent = 'Інсталятор (.bat)';
+    await browser.runtime.sendMessage({ type: 'uu:update-start' }).catch(() => null);
+  });
+  $('#upd-check').addEventListener('click', async () => {
+    text.textContent = 'Перевіряю…';
+    banner.hidden = false;
+    render(await browser.runtime.sendMessage({ type: 'uu:update-status', force: true }).catch(() => null), true);
+  });
+}
+
 (async () => {
+  initUpdate().catch(() => {});
   await initToggles();
   await initScale();
   await initFollowLinks();

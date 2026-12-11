@@ -25,6 +25,7 @@
     await safe('live', UUH.initLive);
     if (UUH.initAI) await safe('ai', UUH.initAI);
     if (UUH.initPanel) await safe('panel', UUH.initPanel);
+    if (UUH.initUpdate) await safe('update', UUH.initUpdate);
   })();
 
   const apply = (key, value) => {
