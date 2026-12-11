@@ -728,3 +728,17 @@ html[data-uu-scale="xlarge"] .block_navigation .content, html[data-uu-scale="xla
 .uu-upd__btn:hover { filter: brightness(1.15); }
 .uu-upd__btn:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
 .uu-upd__btn:disabled { opacity: .6; cursor: wait; }
+
+/* ---------- ШІ: вхід Google / OpenRouter / інший API ---------- */
+.uu-ai__model:has(.uu-ai__ava) { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; opacity: .9; }
+.uu-ai__ava { width: 22px; height: 22px; border-radius: 50%; flex: none; object-fit: cover; }
+.uu-ai__ava--big { width: 44px; height: 44px; }
+.uu-ai__who { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.uu-ai__btn--google { background: #fff; color: #1f1f1f; border: 1px solid #747775; }
+.uu-ai__btn--big { display: block; width: 100%; padding: 14px; font-size: 17px; margin: 6px 0 8px; }
+.uu-ai__btn:disabled { opacity: .5; cursor: not-allowed; }
+.uu-ai__err { color: #ef5350; margin: 6px 0; }
+.uu-ai__settings details { margin: 8px 0; }
+.uu-ai__settings summary { cursor: pointer; padding: 6px 0; }
+.uu-ai__settings label input.uu-ai__key { display: block; width: 100%; margin-top: 4px; }
+@media (min-width: 769px) { .uu-ai__prov { max-width: 150px; } }
