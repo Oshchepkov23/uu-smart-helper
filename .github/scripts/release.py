@@ -56,8 +56,10 @@ def commit():
     git('add', 'src/manifest.json', 'download', 'uu-smart-helper.user.js')
     ver = version()
     if git('diff', '--cached', '--name-only'):
-        msg = f'v{ver}: {subject()}' if (ROOT / '.bumped').exists() else f'Збірка v{ver} (автоматично)'
-        git('commit', '-m', msg + ' [skip ci]')
+        # список «- …» з опису коміту автора переносимо — його покаже картка «Що нового»
+        body = [l for l in git('log', '-1', '--format=%B').splitlines()[1:] if re.match(r'\s*[-•*]\s+', l)]
+        msg = (f'v{ver}: {subject()}' + ('\n\n' + '\n'.join(body) if body else '')) if (ROOT / '.bumped').exists() else f'Збірка v{ver} (автоматично)'
+        git('commit', '-m', msg.replace('\n', ' [skip ci]\n', 1) if '\n' in msg else msg + ' [skip ci]')
     else:
         print('Збірка не змінилась')
 

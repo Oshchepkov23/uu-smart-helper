@@ -55,7 +55,7 @@ Say "  $target" 'White'
 
 # ---------- Оновлення в один клік (посилання uuhelper://update) ----------
 if (Get-Command Register-UUUpdater -ErrorAction SilentlyContinue) {
-  try { $null = Register-UUUpdater $target; Say '  [OK] Оновлення в один клік увімкнено (кнопка «Оновити» в розширенні).' 'Green' }
+  try { $null = Register-UUUpdater $target; Say '  [OK] Оновлення в один клік увімкнено; якщо 4 дні не оновлювати - встановиться само (безпека).' 'Green' }
   catch { Say "  Оновлення в один клік не налаштовано: $($_.Exception.Message)" 'Yellow' }
 }
 

@@ -20,15 +20,28 @@
     return 0;
   }
 
+  /*
+   * Опис випуску з повідомлення коміту, яким змінено версію:
+   *   перший рядок        → заголовок («v1.7.0: …» без номера)
+   *   рядки «- …» нижче   → список «Що нового»
+   *   [важливо] у тексті  → важливе оновлення (нагадуємо наполегливіше, але не змушуємо)
+   */
+  function parseNotes(message, version) {
+    const lines = String(message || '').split('\n');
+    const clean = (t) => t.replace(/\s*\[(skip ci|важливо|important)\]/gi, '').trim();
+    const title = clean(lines[0] || '').replace(new RegExp(`^v?${String(version).replace(/\./g, '\\.')}\\s*[:—-]\\s*`), '').slice(0, 200);
+    const items = lines.slice(1).map((l) => l.trim()).filter((l) => /^[-•*]\s+/.test(l)).map((l) => clean(l.replace(/^[-•*]\s+/, ''))).filter(Boolean).slice(0, 8);
+    return { title, items, critical: /\[(важливо|important)\]/i.test(message) };
+  }
+
   async function latestNotes(version) {
     try {
       const r = await fetch(`https://api.github.com/repos/${REPO}/commits?path=src/manifest.json&per_page=1`, { cache: 'no-store' });
-      if (!r.ok) return '';
+      if (!r.ok) return null;
       const [c] = await r.json();
-      const first = String(c?.commit?.message || '').split('\n')[0].replace(/\s*\[skip ci\]/gi, '');
-      return first.replace(new RegExp(`^v?${version.replace(/\./g, '\\.')}\\s*[:—-]\\s*`), '').slice(0, 300);
+      return parseNotes(c?.commit?.message, version);
     } catch (_) {
-      return '';
+      return null;
     }
   }
 
@@ -43,9 +56,12 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const latest = String((await r.json()).version || '');
       if (!latest) throw new Error('no version');
-      let notes = cached && cached.latest === latest ? cached.notes : '';
-      if (!notes && cmpVer(latest, current) > 0) notes = await latestNotes(latest);
-      const info = { latest, notes, checkedAt: Date.now() };
+      const same = cached && cached.latest === latest;
+      let rel = same && cached.title !== undefined ? { title: cached.title, items: cached.items || [], critical: !!cached.critical } : null;
+      if (!rel && cmpVer(latest, current) > 0) rel = await latestNotes(latest);
+      rel = rel || { title: '', items: [], critical: false };
+      // firstSeen — коли вперше побачили цю версію (для «оновлення чекає вже N днів»)
+      const info = { latest, ...rel, notes: rel.title, firstSeen: same && cached.firstSeen ? cached.firstSeen : Date.now(), checkedAt: Date.now() };
       await store.set(KEY, info);
       return { ...info, current, available: cmpVer(latest, current) > 0 };
     } catch (e) {
@@ -59,6 +75,7 @@
     REPO,
     cmpVer,
     check,
+    parseNotes,
     zipUrl: `https://github.com/${REPO}/raw/main/download/uu-smart-helper-chromium.zip`,
     batUrl: `https://github.com/${REPO}/raw/main/download/UU-Smart-Helper-Install.bat`,
     userscriptUrl: `${RAW}uu-smart-helper.user.js`,

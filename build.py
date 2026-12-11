@@ -16,7 +16,7 @@ DIST = ROOT / "dist"
 GECKO_ID = "uu-smart-helper@vitosdray"
 
 
-def pack(target: Path, manifest: dict) -> None:
+def pack(target: Path, manifest: dict, extra: dict | None = None) -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
         # Фіксована дата файлів — однаковий вміст дає однаковий zip (без зайвих комітів збірки)
         def put(name: str, data: bytes) -> None:
@@ -27,6 +27,11 @@ def pack(target: Path, manifest: dict) -> None:
         for f in sorted(SRC.rglob("*")):
             if f.is_file() and f.name != "manifest.json" and not f.name.startswith("."):
                 put(f.relative_to(SRC).as_posix(), f.read_bytes())
+        for name, path in (extra or {}).items():
+            data = path.read_bytes()
+            if name.endswith(".ps1") and not data.startswith(b"\xef\xbb\xbf"):
+                data = b"\xef\xbb\xbf" + data  # Windows PowerShell 5.1 читає UTF-8 лише з BOM
+            put(name, data)
         put("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"))
     print(f"✔ {target.relative_to(ROOT)}  ({target.stat().st_size // 1024} KB)")
 
@@ -52,7 +57,8 @@ def main() -> None:
 
     chromium = json.loads(json.dumps(base))
     chromium["background"] = {"service_worker": base["background"]["service_worker"]}
-    pack(DIST / "uu-smart-helper-chromium.zip", chromium)
+    # Windows-оновлювач їде разом із розширенням — так він оновлює й сам себе
+    pack(DIST / "uu-smart-helper-chromium.zip", chromium, {"updater/uu-update.ps1": ROOT / "installer" / "uu-update.ps1"})
 
     firefox = json.loads(json.dumps(base))
     firefox["background"] = {"scripts": base["background"]["scripts"]}

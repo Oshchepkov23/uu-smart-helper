@@ -690,44 +690,88 @@ html[data-uu-scale="xlarge"] body, html[data-uu-scale="xlarge"] #page { font-siz
 html[data-uu-scale="large"] .block_navigation .content, html[data-uu-scale="large"] .block_settings .content { font-size: 17px !important; }
 html[data-uu-scale="xlarge"] .block_navigation .content, html[data-uu-scale="xlarge"] .block_settings .content { font-size: 19px !important; }
 
-/* ---------- Банер оновлення ---------- */
-.uu-upd {
-  position: fixed;
-  left: 20px;
-  bottom: 20px;
-  z-index: 2147483000;
-  width: min(460px, calc(100vw - 40px));
-  box-sizing: border-box;
-  padding: 18px 20px;
-  border-radius: 12px;
-  background: #1b2430;
-  color: #f1f5f9;
-  border: 2px solid #43a047;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
-  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* ---------- Оновлення: пігулка + картка ---------- */
+.uu-upc {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2147482990;
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 8px 10px 8px 16px; border-radius: 999px;
+  background: #16202b; color: #e8eef5; border: 1px solid #2e7d32;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer;
+  font: 600 16px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  animation: uu-upc-in .35s ease-out;
 }
-.uu-upd--done { border-color: #64b5f6; }
-.uu-upd__title { margin: 0 0 8px; font-size: 20px; font-weight: 700; color: #fff; }
-.uu-upd__text { margin: 0 0 10px; color: #dbe4ee; }
-.uu-upd__msg:empty { display: none; }
-.uu-upd__row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-.uu-upd__btn {
-  display: inline-block;
-  min-height: 44px;
-  padding: 10px 18px;
-  border-radius: 8px;
-  border: 1px solid #5b6b7c;
-  background: transparent;
-  color: #f1f5f9;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
+.uu-upc b { background: #2e7d32; color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; }
+.uu-upc__dot { width: 10px; height: 10px; border-radius: 50%; background: #66bb6a; box-shadow: 0 0 0 0 rgba(102,187,106,.7); animation: uu-upc-pulse 2s infinite; }
+.uu-upc--critical { border-color: #e53935; }
+.uu-upc--critical b { background: #e53935; }
+.uu-upc--critical .uu-upc__dot { background: #ef5350; }
+.uu-upc--nudge { animation: uu-upc-in .35s ease-out, uu-upc-nudge 1.2s ease-in-out 1s 3; }
+.uu-upc:hover { filter: brightness(1.12); }
+.uu-upc:focus-visible { outline: 3px solid #ffd54f; outline-offset: 3px; }
+@keyframes uu-upc-in { from { opacity: 0; transform: translate(-50%, 20px); } }
+@keyframes uu-upc-pulse { 70% { box-shadow: 0 0 0 10px rgba(102,187,106,0); } 100% { box-shadow: 0 0 0 0 rgba(102,187,106,0); } }
+@keyframes uu-upc-nudge { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+
+.uu-upd-wrap {
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 16px;
+  background: rgba(5, 8, 12, .55); animation: uu-fade .2s ease-out;
 }
-.uu-upd__btn--primary { background: #2e7d32; border-color: #2e7d32; color: #fff; }
-.uu-upd__btn:hover { filter: brightness(1.15); }
-.uu-upd__btn:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
-.uu-upd__btn:disabled { opacity: .6; cursor: wait; }
+.uu-upd2 {
+  position: relative; width: min(480px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
+  padding: 24px; border-radius: 16px; background: #18212c; color: #e8eef5; border: 1px solid #2b3846;
+  box-shadow: 0 24px 60px rgba(0,0,0,.55); outline: none;
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  animation: uu-pop .25s cubic-bezier(.2,.9,.3,1.2);
+}
+.uu-upd2--critical { border-color: #e53935; }
+.uu-upd2__x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: #9fb0c2; font-size: 20px; cursor: pointer; }
+.uu-upd2__x:hover { background: #243140; color: #fff; }
+.uu-upd2__top { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; padding-right: 36px; }
+.uu-upd2__icon { flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; color: #fff; background: linear-gradient(135deg, #43a047, #1e88e5); }
+.uu-upd2--critical .uu-upd2__icon { background: linear-gradient(135deg, #e53935, #fb8c00); }
+.uu-upd2--done .uu-upd2__icon { background: linear-gradient(135deg, #8e24aa, #1e88e5); }
+.uu-upd2__eyebrow { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #81c784; }
+.uu-upd2--critical .uu-upd2__eyebrow { color: #ef9a9a; }
+.uu-upd2--done .uu-upd2__eyebrow { color: #ce93d8; }
+.uu-upd2__title { margin: 2px 0 0; font-size: 23px; line-height: 1.25; color: #fff; }
+.uu-upd2__ver { font-size: 15px; color: #9fb0c2; }
+.uu-upd2__ver b { color: #e8eef5; }
+.uu-upd2__lead { margin: 0 0 10px; color: #dbe4ee; }
+.uu-upd2__h { margin: 14px 0 6px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #9fb0c2; }
+.uu-upd2__list { margin: 0 0 10px; padding: 0; list-style: none; }
+.uu-upd2__list li { position: relative; padding: 6px 0 6px 28px; }
+.uu-upd2__list li::before { content: "✓"; position: absolute; left: 4px; top: 6px; color: #66bb6a; font-weight: 700; }
+.uu-upd2__wait { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #2b2412; color: #ffe08a; }
+.uu-upd2__auto { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #12233a; color: #bcd9ff; font-size: 16px; }
+.uu-upd2__meta { margin: 10px 0 0; font-size: 15px; color: #9fb0c2; }
+.uu-upd2__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.uu-upd2__btn {
+  flex: 1 1 auto; display: inline-flex; justify-content: center; align-items: center; min-height: 50px; padding: 10px 18px;
+  border-radius: 12px; border: 1px solid #3a4a5c; background: transparent; color: #e8eef5;
+  font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
+}
+.uu-upd2__btn--primary { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+.uu-upd2--critical .uu-upd2__btn--primary { background: #e53935; border-color: #e53935; }
+.uu-upd2__btn:hover { filter: brightness(1.12); }
+.uu-upd2__btn:focus-visible, .uu-upd2__x:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
+.uu-upd2__steps { margin: 6px 0 14px; padding: 0; list-style: none; counter-reset: s; }
+.uu-upd2__steps li { display: flex; gap: 12px; padding: 8px 0; color: #7d8fa3; }
+.uu-upd2__steps li.is-active, .uu-upd2__steps li.is-done { color: #e8eef5; }
+.uu-upd2__mark { counter-increment: s; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #3a4a5c; font-weight: 700; font-size: 15px; }
+.uu-upd2__mark::before { content: counter(s); }
+.uu-upd2__steps li.is-active .uu-upd2__mark { border-color: #42a5f5; color: #42a5f5; }
+.uu-upd2__steps li.is-done .uu-upd2__mark { border-color: #43a047; background: #43a047; color: #fff; }
+.uu-upd2__steps li.is-done .uu-upd2__mark::before { content: "✓"; }
+.uu-upd2__hint { font-size: 15px; color: #9fb0c2; margin-top: 2px; }
+.uu-upd2__bar { height: 6px; border-radius: 6px; background: #243140; overflow: hidden; }
+.uu-upd2__bar i { display: block; height: 100%; width: 35%; border-radius: 6px; background: #42a5f5; animation: uu-bar 1.3s ease-in-out infinite; }
+.uu-upd2__bar.is-full i { width: 100%; background: #43a047; animation: none; }
+.uu-upd2__bar.is-stopped i { width: 100%; background: #fb8c00; animation: none; }
+@keyframes uu-bar { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+@keyframes uu-pop { from { opacity: 0; transform: scale(.94) translateY(10px); } }
+@keyframes uu-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .uu-upc, .uu-upc__dot, .uu-upd-wrap, .uu-upd2, .uu-upd2__bar i { animation: none !important; } }
+@media (max-width: 520px) { .uu-upd2 { padding: 20px 16px; } .uu-upd2__title { font-size: 20px; } .uu-upc { bottom: 84px; } }
 
 /* ---------- ШІ: вхід Google / OpenRouter / інший API ---------- */
 .uu-ai__model:has(.uu-ai__ava) { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; opacity: .9; }

@@ -241,11 +241,13 @@ api.runtime.onStartup.addListener(async () => {
   await ensureAlarm();
   await ensureUpdateAlarm();
   await touchSession(); // одразу після запуску браузера — вхід, якщо потрібно
+  await syncDiskVersion();
   await updateStatus(false);
 });
 
 api.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === UPDATE_ALARM) { await updateStatus(false); return; }
+  if (alarm.name === DISK_ALARM) { await syncDiskVersion(); return; }
   if (alarm.name !== KEEP_ALIVE_ALARM) return;
   const { keepAlive } = await api.storage.local.get('keepAlive');
   if (keepAlive === false) return;
@@ -332,6 +334,25 @@ const isFirefox = () => typeof api.runtime.getBrowserInfo === 'function';
 
 async function ensureUpdateAlarm() {
   if (!(await api.alarms.get(UPDATE_ALARM))) api.alarms.create(UPDATE_ALARM, { delayInMinutes: 2, periodInMinutes: 180 });
+  if (!(await api.alarms.get(DISK_ALARM))) api.alarms.create(DISK_ALARM, { delayInMinutes: 1, periodInMinutes: 10 });
+}
+
+/*
+ * Автооновлення (Windows): якщо нову версію 4 дні не встановлювали, Планувальник завдань
+ * сам замінює файли розширення. Тут ми помічаємо нові файли на диску й перезапускаємось —
+ * але не посеред тесту на порталі: тоді чекаємо наступної перевірки.
+ */
+const DISK_ALARM = 'uu_disk_version';
+async function syncDiskVersion() {
+  const current = api.runtime.getManifest().version;
+  const onDisk = await diskVersion();
+  if (!onDisk || onDisk === current) return;
+  try {
+    const quiz = await api.tabs.query({ url: ['*://*.uu.edu.ua/mod/quiz/attempt.php*', '*://uu.edu.ua/mod/quiz/attempt.php*'] });
+    if (quiz.length) return;
+  } catch (_) {}
+  await api.storage.local.set({ uuUpdatedFrom: current });
+  api.runtime.reload();
 }
 
 async function updateStatus(force) {
