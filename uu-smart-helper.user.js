@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
-// @version      1.6.1
+// @version      1.7.0
 // @description  Портал vo.uu.edu.ua: темна тема, «Мої тести», що лишилось зробити, ШІ-помічник, озвучування, захист тестів. Для Safari на iPad/iPhone (застосунок Userscripts) та інших браузерів.
 // @homepageURL  https://github.com/Oshchepkov23/uu-smart-helper
 // @updateURL    https://raw.githubusercontent.com/Oshchepkov23/uu-smart-helper/main/uu-smart-helper.user.js
@@ -31,7 +31,7 @@ window.__uuBookmarklet = !!(document.currentScript && document.currentScript.src
   const gm = typeof GM !== 'undefined' ? GM : null;
   // Закладка підвантажує скрипт з jsDelivr; Userscripts/Tampermonkey вставляють його інакше
   const viaBookmark = /jsdelivr\.net/.test((document.currentScript && document.currentScript.src) || '');
-  const VERSION = (gm && gm.info && gm.info.script && gm.info.script.version) || '1.6.1';
+  const VERSION = (gm && gm.info && gm.info.script && gm.info.script.version) || '1.7.0';
 
   async function getOne(key) {
     if (gm && gm.getValue) {
@@ -573,7 +573,7 @@ if (location.hostname !== 'vo.uu.edu.ua') {
 (function addCss() {
   const style = document.createElement('style');
   style.id = 'uu-smart-helper-css';
-  style.textContent = "/* ============ UU Smart Helper — стилі content scripts ============ */\n:root {\n  --uu-accent: #1565c0;\n  --uu-accent-soft: #e8f1fd;\n  --uu-border: #cfe0f5;\n  --uu-card: #ffffff;\n  --uu-text: #1f2937;\n  --uu-muted: #6b7280;\n  --uu-star: #f59e0b;\n  --uu-danger: #d32f2f;\n  --uu-ok: #0f9d58;\n  --uu-radius: 10px;\n}\nhtml.uu-dark-mode {\n  --uu-accent: #64b5f6;\n  --uu-accent-soft: #1e1e1e;\n  --uu-border: #333;\n  --uu-card: #1e1e1e;\n  --uu-text: #e4e6eb;\n  --uu-muted: #9aa0a6;\n}\n\n/* ---------- «Чистий портал» ---------- */\nhtml.uu-clean-mode .uu-clutter { display: none !important; }\n\n.uu-clean-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  margin: 0 8px;\n  padding: 4px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: 999px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font: 600 13px/1.2 system-ui, sans-serif;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.uu-clean-toggle:hover { border-color: var(--uu-accent); }\n.uu-clean-toggle--floating { position: fixed; left: 12px; bottom: 12px; z-index: 9998; }\n\n/* ---------- Закріплені курси ---------- */\n.uu-pinned-widget {\n  background: var(--uu-accent-soft);\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  padding: 14px;\n  margin-bottom: 18px;\n  color: var(--uu-text);\n}\n.uu-pinned-widget h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\n.uu-pinned-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));\n  gap: 8px;\n}\n.uu-pinned-card {\n  display: flex;\n  align-items: stretch;\n  background: var(--uu-card);\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  overflow: hidden;\n}\n.uu-pinned-link {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  min-height: 44px;\n  padding: 10px 12px;\n  font-weight: 600;\n  text-decoration: none !important;\n  color: var(--uu-accent) !important;\n}\n.uu-pinned-link:hover { background: rgba(100, 150, 255, 0.08); }\n.uu-pinned-remove {\n  min-width: 44px;\n  border: none;\n  border-left: 1px solid var(--uu-border);\n  background: transparent;\n  color: var(--uu-muted);\n  font-size: 20px;\n  cursor: pointer;\n}\n.uu-pinned-remove:hover { color: var(--uu-danger); }\n\n.uu-star-btn {\n  background: transparent;\n  border: none;\n  cursor: pointer;\n  font-size: 18px;\n  line-height: 1;\n  color: #999;\n  padding: 0 6px;\n  vertical-align: middle;\n}\n.uu-star-btn:hover { color: var(--uu-star); }\n.uu-star-btn.active { color: var(--uu-star); }\n\n/* ---------- Пошук по категоріях ---------- */\n.uu-cat-search {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 14px;\n  padding: 0 12px;\n  border: 2px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-card);\n  color: var(--uu-muted);\n}\n.uu-cat-search:focus-within { border-color: var(--uu-accent); }\n.uu-cat-search__input {\n  flex: 1;\n  min-height: 44px;\n  border: none !important;\n  outline: none;\n  background: transparent !important;\n  color: var(--uu-text) !important;\n  font-size: 16px; /* 16px — щоб iOS не масштабував сторінку при фокусі */\n  box-shadow: none !important;\n}\n.uu-cat-search__count { font-size: 13px; white-space: nowrap; }\n.course_category_tree .uu-hidden { display: none !important; }\n.course_category_tree .uu-match > .info { background: rgba(245, 158, 11, 0.18); border-radius: 4px; }\n.course_category_tree.uu-searching .category:not(.uu-hidden) > .content { display: block !important; }\n\n/* ---------- Toast ---------- */\n.uu-toast {\n  position: fixed;\n  bottom: 20px;\n  right: 20px;\n  max-width: min(420px, calc(100vw - 40px));\n  background: var(--uu-ok);\n  color: #fff;\n  padding: 12px 18px;\n  border-radius: 8px;\n  font: 500 15px/1.35 system-ui, sans-serif;\n  z-index: 99999;\n  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);\n  transition: opacity 0.3s, transform 0.3s;\n}\n.uu-toast--warn { background: #e65100; }\n.uu-toast--hide { opacity: 0; transform: translateY(8px); }\n\n/* ---------- Плаваючий таймер тесту ---------- */\n.uu-quiz-timer {\n  position: fixed;\n  top: 12px;\n  right: 12px;\n  z-index: 9999;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 14px;\n  border-radius: 999px;\n  background: #1565c0;\n  color: #fff;\n  font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;\n  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n  pointer-events: none;\n}\n.uu-quiz-timer[hidden] { display: none; }\n.uu-quiz-timer--danger {\n  background: var(--uu-danger);\n  animation: uu-pulse 1s ease-in-out infinite;\n}\n@keyframes uu-pulse { 50% { transform: scale(1.06); } }\n@media (prefers-reduced-motion: reduce) { .uu-quiz-timer--danger { animation: none; } }\n\n/* ---------- Озвучування ---------- */\n.uu-tts {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-accent-soft);\n  color: var(--uu-text);\n}\n.uu-tts__title { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; margin-right: 4px; }\n.uu-tts__btn,\n.uu-tts__rate {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 44px;\n  padding: 0 14px;\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font-size: 15px;\n  cursor: pointer;\n}\n.uu-tts__btn:disabled { opacity: 0.45; cursor: default; }\n.uu-tts__status { font-size: 13px; color: var(--uu-muted); }\n\n/* ---------- Таблиці ---------- */\n.uu-table-scroll {\n  width: 100%;\n  overflow-x: auto;\n  -webkit-overflow-scrolling: touch;\n}\n\n/* ---------- Кнопка бічних блоків (мобільні) ---------- */\n.uu-blocks-fab { display: none; }\n\n/* ================= Темна тема ================= */\nhtml.uu-dark-mode,\nhtml.uu-dark-mode body,\nhtml.uu-dark-mode #page,\nhtml.uu-dark-mode #page-wrapper,\nhtml.uu-dark-mode #page-content,\nhtml.uu-dark-mode #page-wrapper #page,\nhtml.uu-dark-mode .container.outercont,\nhtml.uu-dark-mode #page-site-index #page,\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #region-main-box,\nhtml.uu-dark-mode #maincontainer,\nhtml.uu-dark-mode #page-footer,\nhtml.uu-dark-mode .pagelayout-standard,\nhtml.uu-dark-mode #topcourseimage {\n  background-color: #121212 !important;\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .card,\nhtml.uu-dark-mode .block,\nhtml.uu-dark-mode .block .header,\nhtml.uu-dark-mode .block .content,\nhtml.uu-dark-mode .bcmid,\nhtml.uu-dark-mode #frnt-footer,\nhtml.uu-dark-mode .course-content ul.topics li.section,\nhtml.uu-dark-mode .course-content ul.weeks li.section,\nhtml.uu-dark-mode #page-site-index #region-main .box,\nhtml.uu-dark-mode .que .history,\nhtml.uu-dark-mode .editor_atto,\nhtml.uu-dark-mode .editor_atto_toolbar,\nhtml.uu-dark-mode .qn_buttons .qnbutton,\nhtml.uu-dark-mode .path-mod-quiz #mod_quiz_navblock,\nhtml.uu-dark-mode .nav-tabs,\nhtml.uu-dark-mode .nav-tabs .nav-link.active,\nhtml.uu-dark-mode .course-content .section,\nhtml.uu-dark-mode .coursebox,\nhtml.uu-dark-mode .dashboard-card,\nhtml.uu-dark-mode .course-info-container,\nhtml.uu-dark-mode .activity-item,\nhtml.uu-dark-mode .que .formulation,\nhtml.uu-dark-mode .que .info,\nhtml.uu-dark-mode .que .outcome,\nhtml.uu-dark-mode .que .comment,\nhtml.uu-dark-mode .modal-content,\nhtml.uu-dark-mode .dropdown-menu,\nhtml.uu-dark-mode .popover,\nhtml.uu-dark-mode .list-group-item,\nhtml.uu-dark-mode .drawer,\nhtml.uu-dark-mode #nav-drawer,\nhtml.uu-dark-mode .breadcrumb,\nhtml.uu-dark-mode .course_category_tree .category > .info,\nhtml.uu-dark-mode .uu-pinned-widget,\nhtml.uu-dark-mode .uu-pinned-card {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode header,\nhtml.uu-dark-mode #adaptable-page-header-wrapper,\nhtml.uu-dark-mode #above-header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode #page-second-header,\nhtml.uu-dark-mode #page-navbar,\nhtml.uu-dark-mode .navbar,\nhtml.uu-dark-mode #header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode .secondary-navigation,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode .page-header-headings {\n  background-color: #181818 !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode h1, html.uu-dark-mode h2, html.uu-dark-mode h3,\nhtml.uu-dark-mode h4, html.uu-dark-mode h5, html.uu-dark-mode h6,\nhtml.uu-dark-mode p, html.uu-dark-mode li, html.uu-dark-mode label,\nhtml.uu-dark-mode td, html.uu-dark-mode th, html.uu-dark-mode dt, html.uu-dark-mode dd,\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text { color: #9aa0a6 !important; }\nhtml.uu-dark-mode a,\nhtml.uu-dark-mode a:visited,\nhtml.uu-dark-mode .btn-link { color: #64b5f6 !important; }\nhtml.uu-dark-mode table,\nhtml.uu-dark-mode .table,\nhtml.uu-dark-mode .generaltable,\nhtml.uu-dark-mode .generaltable th,\nhtml.uu-dark-mode .generaltable td,\nhtml.uu-dark-mode .user-grade td,\nhtml.uu-dark-mode .user-grade th {\n  background-color: #1a1a1a !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode .generaltable tbody tr:nth-of-type(odd) td { background-color: #202020 !important; }\nhtml.uu-dark-mode input:not([type=\"radio\"]):not([type=\"checkbox\"]):not([type=\"submit\"]):not([type=\"button\"]),\nhtml.uu-dark-mode textarea,\nhtml.uu-dark-mode select,\nhtml.uu-dark-mode .form-control,\nhtml.uu-dark-mode .custom-select,\nhtml.uu-dark-mode .form-select,\nhtml.uu-dark-mode .editor_atto_content {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .btn-secondary,\nhtml.uu-dark-mode .btn-outline-secondary {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .alert { background-color: #24303d !important; color: #e4e6eb !important; border-color: #345 !important; }\nhtml.uu-dark-mode hr { border-color: #333 !important; }\n/* Зображення, відео, плеєри та формули — без змін кольорів */\nhtml.uu-dark-mode img,\nhtml.uu-dark-mode video,\nhtml.uu-dark-mode iframe,\nhtml.uu-dark-mode .mediaplugin,\nhtml.uu-dark-mode .MathJax,\nhtml.uu-dark-mode svg image { filter: none !important; }\nhtml.uu-dark-mode ::selection { background: #2f5d8a; color: #fff; }\n\n/* ================= Смартфони та планшети ================= */\n@media (max-width: 768px) {\n  .uu-star-btn { padding: 8px 10px; font-size: 22px; }\n  .uu-pinned-grid { grid-template-columns: 1fr; }\n  .uu-clean-toggle span { display: none; } /* лише іконка в тісній шапці */\n  .uu-clean-toggle { min-width: 40px; min-height: 40px; justify-content: center; padding: 4px; }\n\n  /* Бічні панелі блоків приховані, поки не натиснуто кнопку */\n  html:not(.uu-blocks-open) #block-region-side-pre,\n  html:not(.uu-blocks-open) #block-region-side-post,\n  html:not(.uu-blocks-open) [data-region=\"blocks-column\"] { display: none !important; }\n  html.uu-blocks-open #block-region-side-pre,\n  html.uu-blocks-open #block-region-side-post,\n  html.uu-blocks-open [data-region=\"blocks-column\"] { display: block !important; width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }\n  /* Adaptable: основна колонка займає всю ширину, коли блоки сховані */\n  html:not(.uu-blocks-open) #region-main.span9,\n  html:not(.uu-blocks-open) #region-main[class*=\"col-\"] { flex: 0 0 100% !important; max-width: 100% !important; width: 100% !important; }\n  .uu-clean-toggle--floating { bottom: 76px; }\n\n  .uu-blocks-fab {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    position: fixed;\n    right: 14px;\n    bottom: 14px;\n    width: 52px;\n    height: 52px;\n    border-radius: 50%;\n    border: none;\n    background: var(--uu-accent);\n    color: #fff;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n    z-index: 9998;\n  }\n  .uu-toast { right: 12px; left: 12px; bottom: 76px; max-width: none; }\n  .uu-quiz-timer { top: 8px; right: 8px; font-size: 16px; padding: 6px 12px; }\n  .uu-tts { gap: 6px; }\n  .uu-tts__btn span { display: none; }\n  .uu-tts__btn { padding: 0 12px; }\n\n  /* Питання тесту: інфо-блок над питанням, а не збоку — тексту більше місця */\n  .que { flex-direction: column; }\n  .que .info { float: none !important; width: auto !important; margin: 0 0 8px !important; }\n  .que .content { margin-left: 0 !important; }\n\n  #region-main table.generaltable td,\n  #region-main table.generaltable th { white-space: nowrap; }\n}\n\nhtml.uu-dark-mode .uu-cat-search__input { background: transparent !important; border: none !important; }\n\n/* Темна тема: світлі вставки викладачів, банери, таймер тесту, коробки Moodle */\nhtml.uu-dark-mode #quiz-timer,\nhtml.uu-dark-mode .mod_label,\nhtml.uu-dark-mode .activity.label .contentwithoutlink,\nhtml.uu-dark-mode .box,\nhtml.uu-dark-mode .generalbox,\nhtml.uu-dark-mode .bg-white,\nhtml.uu-dark-mode .bg-light,\nhtml.uu-dark-mode .well,\nhtml.uu-dark-mode .quizinfo,\nhtml.uu-dark-mode .submissionstatustable,\nhtml.uu-dark-mode .card-footer,\nhtml.uu-dark-mode .card-header {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #3a3a3a !important;\n}\n/* Вбудовані кольори з HTML викладача (світлі фони, темний текст) */\nhtml.uu-dark-mode #region-main [style*=\"background\"]:not(img):not(video):not(.uu-quiz-timer) {\n  background-color: #1e1e1e !important;\n  background-image: none !important;\n}\nhtml.uu-dark-mode #region-main [style*=\"color\"]:not(img):not(video),\nhtml.uu-dark-mode #region-main font[color] {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .que .formulation { background-color: #17262d !important; border-color: #2c4a55 !important; }\nhtml.uu-dark-mode input[type=\"radio\"],\nhtml.uu-dark-mode input[type=\"checkbox\"] { accent-color: #64b5f6; }\nhtml.uu-dark-mode .uu-table-scroll { scrollbar-color: #555 #1a1a1a; }\nhtml.uu-dark-mode { scrollbar-color: #555 #121212; }\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode #page-wrapper { border-color: #333 !important; }\n\n/* ---------- Автовхід ---------- */\n.uu-login-overlay {\n  position: fixed; inset: 0; z-index: 100000;\n  display: flex; align-items: center; justify-content: center;\n  background: rgba(10, 18, 30, 0.82);\n}\n.uu-login-overlay__card {\n  display: flex; flex-direction: column; align-items: center; gap: 16px;\n  padding: 28px 36px; border-radius: 16px; background: #1e1e1e; color: #e4e6eb;\n  font: 600 20px/1.4 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n}\n.uu-login-overlay__card p { margin: 0; }\n.uu-login-overlay__spin {\n  width: 44px; height: 44px; border-radius: 50%;\n  border: 5px solid #333; border-top-color: #64b5f6; animation: uu-spin .8s linear infinite;\n}\n@keyframes uu-spin { to { transform: rotate(360deg); } }\n\n.uu-save-login {\n  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100000;\n  width: min(520px, calc(100vw - 24px)); padding: 18px 20px; border-radius: 14px;\n  background: #1e2a3a; color: #e4e6eb; border: 2px solid #64b5f6;\n  font: 16px/1.45 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.45);\n}\n.uu-save-login__title { margin: 0 0 6px; font-size: 19px; font-weight: 700; }\n.uu-save-login__text { margin: 0 0 14px; color: #b9c7da; }\n.uu-save-login__row { display: flex; gap: 10px; }\n.uu-save-login__row button {\n  min-height: 48px; padding: 0 18px; border-radius: 10px; border: none; cursor: pointer;\n  font: 700 16px/1 system-ui, sans-serif;\n}\n.uu-save-login__yes { flex: 1; background: #64b5f6; color: #0d1b2a; }\n.uu-save-login__no { background: #2e3b4d; color: #e4e6eb; }\n\n/* Темна тема: сторінка входу (Moodle 3.8 / Adaptable / 4.x) */\nhtml.uu-dark-mode .loginbox,\nhtml.uu-dark-mode .loginpanel,\nhtml.uu-dark-mode .login-container,\nhtml.uu-dark-mode .login-wrapper,\nhtml.uu-dark-mode .login,\nhtml.uu-dark-mode .signuppanel,\nhtml.uu-dark-mode #page-login-index .card,\nhtml.uu-dark-mode #page-login-index .card-body {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\n\n/* ---------- Озвучування (Piper) ---------- */\n.uu-tts { flex-direction: column; align-items: stretch; }\n.uu-tts__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.uu-tts__row--info { font-size: 14px; color: var(--uu-muted); gap: 14px; }\n.uu-tts__btn--main { background: var(--uu-accent) !important; color: #0d1b2a !important; border-color: var(--uu-accent) !important; font-weight: 700; }\nhtml:not(.uu-dark-mode) .uu-tts__btn--main { color: #fff !important; }\n.uu-tts__engine { font-weight: 600; }\n.uu-tts__caption {\n  margin: 4px 0 0; padding: 12px 14px; border-radius: 10px;\n  background: rgba(100, 181, 246, 0.12); border-left: 4px solid var(--uu-accent);\n  font-size: 20px; line-height: 1.5; color: var(--uu-text);\n}\n.uu-tts__caption[hidden] { display: none; }\n\n/* ---------- Мої тести ---------- */\n.uu-quizzes {\n  margin: 0 0 18px; padding: 14px 16px;\n  border: 1px solid var(--uu-border); border-radius: var(--uu-radius);\n  background: var(--uu-card); color: var(--uu-text); font-size: 17px;\n}\n.uu-quizzes__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }\n.uu-quizzes__head h3 { margin: 0; font-size: 22px; font-weight: 700; color: var(--uu-text); }\n.uu-quizzes__refresh { font-size: 16px; }\n.uu-quizzes__status { margin: 6px 0 10px; color: var(--uu-muted); font-size: 15px; }\n.uu-quizzes__list { list-style: none; margin: 0; padding: 0; }\n.uu-quiz { padding: 10px 12px; margin: 0 0 8px; border-radius: 8px; border-left: 5px solid var(--uu-border); background: var(--uu-accent-soft); }\n.uu-quiz--todo { border-left-color: var(--uu-accent); }\n.uu-quiz--warn { border-left-color: #f59e0b; }\n.uu-quiz--ok { border-left-color: var(--uu-ok); }\n.uu-quiz--urgent { border-left-color: var(--uu-danger); }\n.uu-quiz__name { display: block; font-size: 19px; font-weight: 700; color: var(--uu-accent) !important; text-decoration: none; line-height: 1.3; }\n.uu-quiz__name:hover { text-decoration: underline; }\n.uu-quiz__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 4px; font-size: 15px; color: var(--uu-muted); }\n.uu-quiz__due { font-weight: 600; color: var(--uu-text); }\n.uu-quiz--urgent .uu-quiz__due { color: var(--uu-danger); }\n.uu-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.5; margin-left: 6px; vertical-align: middle; }\n.uu-quiz__meta .uu-chip { margin-left: 0; }\n.uu-chip--todo { background: var(--uu-accent); color: #fff; }\nhtml.uu-dark-mode .uu-chip--todo { color: #0d1b2a; }\n.uu-chip--warn { background: #f59e0b; color: #1a1300; }\n.uu-chip--ok { background: var(--uu-ok); color: #fff; }\n.uu-chip--muted { background: transparent; border: 1px solid var(--uu-border); color: var(--uu-muted); }\n.uu-quizzes__note { margin: 8px 0; font-size: 15px; color: var(--uu-muted); }\n.uu-quizzes__empty { margin: 4px 0; font-size: 18px; }\n.uu-quizzes__more { margin-top: 8px; }\n.uu-quizzes__more summary { cursor: pointer; font-size: 16px; font-weight: 600; padding: 6px 0; color: var(--uu-text); }\n\n/* ---------- ШІ-помічник ---------- */\n.uu-ai-fab {\n  /* зліва над ⚙: на iPad правий край сторінки може бути за межами екрана */\n  position: fixed; left: 14px; bottom: 80px; z-index: 99991;\n  min-width: 58px; height: 58px; padding: 0 14px; border-radius: 29px; border: none;\n  background: linear-gradient(135deg, #6d5dfc, #1e88e5); color: #fff;\n  font: 700 20px/1 system-ui, -apple-system, \"Segoe UI\", sans-serif; letter-spacing: .5px;\n  box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer;\n}\n.uu-ai-fab[hidden], .uu-ai[hidden], .uu-ai__settings[hidden], .uu-ai__history[hidden] { display: none !important; }\n.uu-ai {\n  position: fixed; top: 0; left: 0; bottom: 0; z-index: 99992; width: min(480px, 100vw);\n  display: flex; flex-direction: column; background: #15171c; color: #e8eaed;\n  font: 17px/1.5 system-ui, -apple-system, \"Segoe UI\", sans-serif; box-shadow: 8px 0 28px rgba(0,0,0,.45);\n  border-right: 1px solid #2c2f36;\n}\nhtml:not(.uu-dark-mode) .uu-ai { background: #fff; color: #1f2937; border-color: #d6dde8; }\n.uu-ai * { box-sizing: border-box; }\n.uu-ai__head { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); border-bottom: 1px solid rgba(127,127,127,.25); flex-wrap: nowrap; min-width: 0; }\n.uu-ai__title { font-size: 18px; margin-right: 4px; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.uu-ai__sp { flex: 1 1 0; min-width: 0; }\n.uu-ai__model { font-size: 13px; opacity: .7; min-width: 0; flex: 0 1 auto; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.uu-ai select, .uu-ai input, .uu-ai textarea {\n  font: inherit; color: inherit; background: rgba(127,127,127,.12); border: 1px solid rgba(127,127,127,.35); border-radius: 10px; padding: 8px 10px;\n}\n.uu-ai__prov { padding: 4px 8px; font-size: 15px; }\n.uu-ai__icon { background: none; border: none; color: inherit; font-size: 22px; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; }\n.uu-ai__icon:hover { background: rgba(127,127,127,.18); }\n.uu-ai__settings, .uu-ai__history { padding: 12px 14px; border-bottom: 1px solid rgba(127,127,127,.25); max-height: 60vh; overflow: auto; }\n.uu-ai__settings h4 { margin: 0 0 6px; font-size: 18px; }\n.uu-ai__key { width: 100%; margin: 6px 0; }\n.uu-ai__row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }\n.uu-ai__btn { background: #1e88e5; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }\n.uu-ai__btn--ghost { background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.45); }\n.uu-ai__muted { opacity: .72; font-size: 14px; margin: 6px 0; }\n.uu-ai__muted a { color: #64b5f6; }\n.uu-ai__msel { max-width: 100%; }\n.uu-ai__hrow { display: flex; align-items: center; gap: 6px; }\n.uu-ai__hopen { flex: 1; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 8px 4px; cursor: pointer; border-radius: 8px; }\n.uu-ai__hopen:hover { background: rgba(127,127,127,.15); }\n.uu-ai__list { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }\n.uu-ai__hello { opacity: .9; }\n.uu-ai__msg { padding: 10px 12px; border-radius: 14px; max-width: 100%; overflow-wrap: anywhere; }\n.uu-ai__msg--me { align-self: flex-end; background: #1e88e5; color: #fff; max-width: 88%; white-space: pre-wrap; }\n.uu-ai__msg--ai { background: rgba(127,127,127,.14); }\n.uu-ai__md h2, .uu-ai__md h3, .uu-ai__md h4, .uu-ai__md h5 { margin: 8px 0 4px; font-size: 18px; }\n.uu-ai__md p { margin: 4px 0; }\n.uu-ai__md table { border-collapse: collapse; margin: 6px 0; font-size: 15px; display: block; overflow-x: auto; }\n.uu-ai__md td, .uu-ai__md th { border: 1px solid rgba(127,127,127,.5); padding: 4px 6px; }\n.uu-ai__md pre { background: rgba(0,0,0,.35); padding: 8px; border-radius: 8px; overflow-x: auto; font-size: 14px; white-space: pre-wrap; }\n.uu-ai__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }\n.uu-ai__acts button, .uu-ai__quick button {\n  background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.45); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 15px; cursor: pointer;\n}\n.uu-ai__acts button:hover, .uu-ai__quick button:hover { background: rgba(127,127,127,.18); }\n.uu-ai__step { font-size: 14px; opacity: .75; padding-left: 4px; }\n.uu-ai__thinking { display: flex; align-items: center; gap: 10px; }\n.uu-ai__stop { background: none; border: 1px solid rgba(127,127,127,.5); color: inherit; border-radius: 999px; padding: 2px 10px; font-size: 13px; cursor: pointer; }\n.uu-ai__quick { display: flex; gap: 6px; padding: 6px 12px 0; flex-wrap: wrap; }\n.uu-ai__chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px; }\n.uu-ai__file { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; background: rgba(127,127,127,.18); border-radius: 999px; padding: 2px 10px; margin: 4px 4px 0 0; }\n.uu-ai__file button { background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; }\n.uu-ai__bar { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }\n.uu-ai__input { flex: 1; resize: none; min-height: 48px; max-height: 160px; font-size: 17px !important; }\n.uu-ai__attach, .uu-ai__send { width: 48px; height: 48px; border-radius: 12px; border: none; font-size: 22px; cursor: pointer; flex: none; }\n.uu-ai__attach { background: rgba(127,127,127,.18); color: inherit; }\n.uu-ai__send { background: #1e88e5; color: #fff; }\n.uu-ai__send:disabled { opacity: .5; }\n@media (max-width: 768px) { .uu-ai { width: 100vw; border-right: none; } }\n@media (min-width: 900px) { html.uu-ai-open body { margin-left: 480px; } }\n\n.uu-ai__steps { margin: 6px 0 8px 20px; padding: 0; }\n.uu-ai__steps li { margin: 6px 0; }\nhtml .uu-ai a.uu-ai__btn--link, html.uu-dark-mode .uu-ai a.uu-ai__btn--link { display: inline-block; text-decoration: none !important; color: #fff !important; background: #1e88e5 !important; padding: 6px 12px; }\n.uu-ai__acc { border-color: #8e7dff !important; }\n.uu-ai__accnote { margin: 8px 0; font-weight: 600; }\n.uu-ai__flink { display: block; margin: 4px 0; color: #64b5f6 !important; font-size: 16px; }\nhtml .uu-ai a.uu-ai__open, html.uu-dark-mode .uu-ai a.uu-ai__open { display: block; margin: 4px 0; padding: 12px 14px; border-radius: 12px; background: #1e88e5; color: #fff !important; font-weight: 700; font-size: 17px; text-decoration: none !important; }\n.uu-ai__md a { color: #64b5f6 !important; text-decoration: underline; }\n.uu-clean-toggle[hidden] { display: none !important; }\n.uu-reveal { outline: 4px solid #fdd835 !important; outline-offset: 3px; transition: outline-color .4s; }\n.uu-ai__hello h4 { margin: 0 0 8px; font-size: 18px; }\n.uu-ai__tips { margin: 0 0 8px 18px; padding: 0; } .uu-ai__tips li { margin: 6px 0; }\n.uu-ai__big { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin: 8px 0; padding: 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.45); background: rgba(30,136,229,.16); color: inherit; font: inherit; cursor: pointer; }\n.uu-ai__big b { font-size: 17px; } .uu-ai__big span { font-size: 14px; opacity: .8; }\nhtml .uu-ai a.uu-ai__help { display: inline-block; margin: 4px 0; color: #64b5f6 !important; font-size: 15px; }\n.uu-ai__ver { font-size: 12px; font-weight: 400; opacity: .6; margin-left: 4px; }\n.uu-ai__md table a { color: #64b5f6 !important; }\n.uu-ai__pulse { background: #1e88e5 !important; color: #fff !important; animation: uu-pulse 1.2s ease-in-out infinite; }\n@keyframes uu-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(30,136,229,.7); } 50% { box-shadow: 0 0 0 8px rgba(30,136,229,0); } }\n\n/* ===================== Адаптація під пристрій ===================== */\n/* Користувач може змінити масштаб у ⚙ (html[data-uu-scale]) */\n.uu-ai__icon { flex: none; }\n.uu-ai__prov { flex: none; }\n.uu-ai-fab { bottom: calc(80px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); }\n/* Великі монітори: ширше вікно ШІ і більший текст */\n@media (min-width: 1600px) {\n  .uu-ai { width: 560px; font-size: 18px; }\n  html.uu-ai-open body { margin-left: 560px !important; }\n  .uu-quizzes { font-size: 18px; }\n}\n/* Планшет вертикально / вузькі ноутбуки: вікно ШІ поверх сторінки */\n@media (max-width: 899px) {\n  .uu-ai { width: min(520px, 100vw); }\n}\n/* Телефон */\n@media (max-width: 600px) {\n  .uu-ai { width: 100vw; font-size: 16px; }\n  .uu-ai__model { display: none; }\n  .uu-ai__title small { display: none; }\n  .uu-ai__icon { width: 40px; height: 44px; font-size: 21px; }\n  .uu-ai__title { font-size: 16px; }\n  .uu-ai__prov { max-width: 112px; padding: 4px 6px; font-size: 15px; }\n  .uu-ai__head { gap: 2px; padding-left: 10px; padding-right: 4px; }\n  .uu-ai-fab { min-width: 50px; height: 50px; font-size: 18px; bottom: calc(74px + env(safe-area-inset-bottom)); opacity: .92; }\n  .uu-quizzes { padding: 12px; font-size: 16px; }\n  .uu-quizzes__head h3 { font-size: 20px; }\n  .uu-quiz__name { font-size: 17px; }\n  .uu-ai__msg--me { max-width: 94%; }\n}\n/* Низький екран (телефон горизонтально, iPad з клавіатурою) — компактно */\n@media (max-height: 560px) {\n  .uu-ai__head { padding-top: 4px; padding-bottom: 4px; }\n  .uu-ai__icon { width: 38px; height: 38px; font-size: 19px; }\n  .uu-ai__quick { flex-wrap: nowrap; overflow-x: auto; padding-top: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }\n  .uu-ai__quick::-webkit-scrollbar { display: none; }\n  .uu-ai__quick button { flex: none; padding: 4px 10px; font-size: 14px; }\n  .uu-ai__bar { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }\n  .uu-ai__input { min-height: 40px; max-height: 80px; }\n  .uu-ai__attach, .uu-ai__send { width: 42px; height: 42px; }\n  .uu-ai__settings, .uu-ai__history { max-height: 48vh; }\n  .uu-ai__hello h4 { display: none; }\n  .uu-ai-fab { bottom: calc(68px + env(safe-area-inset-bottom)); height: 46px; min-width: 46px; }\n}\n/* Пальці: усі кнопки не менше 44 пікселів на сенсорних екранах */\n@media (pointer: coarse) {\n  .uu-ai__acts button, .uu-ai__quick button { min-height: 40px; }\n  .uu-tts__btn, .uu-quizzes__refresh, .uu-clean-toggle { min-height: 44px; }\n  .uu-quiz__name { padding: 4px 0; }\n}\n/* Масштаб тексту з налаштувань */\nhtml[data-uu-scale=\"large\"] .uu-ai, html[data-uu-scale=\"large\"] .uu-quizzes, html[data-uu-scale=\"large\"] .uu-tts { font-size: 120%; }\nhtml[data-uu-scale=\"xlarge\"] .uu-ai, html[data-uu-scale=\"xlarge\"] .uu-quizzes, html[data-uu-scale=\"xlarge\"] .uu-tts { font-size: 140%; }\n@media (prefers-reduced-motion: reduce) { .uu-ai__pulse { animation: none; } }\nhtml[data-uu-scale=\"large\"] { font-size: 112.5% !important; }\nhtml[data-uu-scale=\"xlarge\"] { font-size: 125% !important; }\nhtml[data-uu-scale=\"large\"] body, html[data-uu-scale=\"large\"] #page { font-size: 1.06rem; }\nhtml[data-uu-scale=\"xlarge\"] body, html[data-uu-scale=\"xlarge\"] #page { font-size: 1.12rem; }\n\n/* «Зараз на сайті»: список людей ніколи не показуємо — лише кількість */\n.uu-online-hide, .uu-online ul, .uu-online ol, .uu-online .list, .uu-online .listentry, .uu-online .user, .uu-online .userpicture, .uu-online table, .uu-online img { display: none !important; }\n.uu-online-count { margin: 4px 0 !important; font-size: 16px; font-weight: 600; }\n\n/* ===== Бічні блоки: текст не налазить один на одного (на будь-якому масштабі) ===== */\n#block-region-side-pre .block, #block-region-side-post .block, [data-region=\"blocks-column\"] .block, aside .block {\n  line-height: 1.4 !important;\n  overflow-wrap: anywhere;\n}\n#block-region-side-pre .block *, #block-region-side-post .block *, [data-region=\"blocks-column\"] .block *, aside .block * {\n  line-height: inherit !important;\n}\n/* величезні шрифти з HTML-вставок (font-size у style) — до читабельного розміру */\n#block-region-side-pre [style*=\"font-size\"], #block-region-side-post [style*=\"font-size\"], [data-region=\"blocks-column\"] [style*=\"font-size\"], aside .block [style*=\"font-size\"] {\n  font-size: 1.05em !important;\n}\n#block-region-side-pre font[size], #block-region-side-post font[size], aside .block font[size] { font-size: 1.05em !important; }\n/* навігація: однаковий розмір пунктів */\n.block_navigation .content, .block_settings .content { font-size: 15px !important; }\n.block_navigation li, .block_settings li { margin: 2px 0; }\nhtml[data-uu-scale=\"large\"] .block_navigation .content, html[data-uu-scale=\"large\"] .block_settings .content { font-size: 17px !important; }\nhtml[data-uu-scale=\"xlarge\"] .block_navigation .content, html[data-uu-scale=\"xlarge\"] .block_settings .content { font-size: 19px !important; }\n\n/* ---------- Банер оновлення ---------- */\n.uu-upd {\n  position: fixed;\n  left: 20px;\n  bottom: 20px;\n  z-index: 2147483000;\n  width: min(460px, calc(100vw - 40px));\n  box-sizing: border-box;\n  padding: 18px 20px;\n  border-radius: 12px;\n  background: #1b2430;\n  color: #f1f5f9;\n  border: 2px solid #43a047;\n  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);\n  font: 17px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n}\n.uu-upd--done { border-color: #64b5f6; }\n.uu-upd__title { margin: 0 0 8px; font-size: 20px; font-weight: 700; color: #fff; }\n.uu-upd__text { margin: 0 0 10px; color: #dbe4ee; }\n.uu-upd__msg:empty { display: none; }\n.uu-upd__row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }\n.uu-upd__btn {\n  display: inline-block;\n  min-height: 44px;\n  padding: 10px 18px;\n  border-radius: 8px;\n  border: 1px solid #5b6b7c;\n  background: transparent;\n  color: #f1f5f9;\n  font: inherit;\n  font-weight: 600;\n  text-decoration: none;\n  cursor: pointer;\n}\n.uu-upd__btn--primary { background: #2e7d32; border-color: #2e7d32; color: #fff; }\n.uu-upd__btn:hover { filter: brightness(1.15); }\n.uu-upd__btn:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }\n.uu-upd__btn:disabled { opacity: .6; cursor: wait; }\n\n/* ---------- Панель ⚙ (userscript) ---------- */\n.uup-fab {\n  position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 99990;\n  width: 52px; height: 52px; border-radius: 50%; border: none;\n  background: #1e6fd9; color: #fff; font-size: 26px; line-height: 1;\n  box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;\n}\n.uup {\n  position: fixed; left: 12px; bottom: 76px; z-index: 99991;\n  width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 100px); max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;\n  padding: 12px; border-radius: 16px; background: #121212; color: #e4e6eb;\n  border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n  font: 15px/1.4 -apple-system, system-ui, sans-serif;\n}\n.uup * { box-sizing: border-box; }\n.uup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 17px; }\n.uup-x { width: 44px; height: 44px; border: none; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; font-size: 24px; }\n.uup-card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }\n.uup-card h3 { margin: 0 0 6px; font-size: 15px; color: #f5f7fb; }\n.uup-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }\n.uup-row > .uup-btn { flex: 1; }\n.uup-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-top: 1px solid #333; cursor: pointer; }\n.uup-switch:first-of-type { border-top: none; }\n.uup-switch__text { display: flex; flex-direction: column; }\n.uup-switch__text small { color: #9aa0a6; font-size: 12.5px; }\n.uup-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n.uup-switch__track { flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; background: #4a4a4a; transition: background .2s; }\n.uup-switch__track::after { content: \"\"; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }\n.uup-switch input:checked + .uup-switch__track { background: #64b5f6; }\n.uup-switch input:checked + .uup-switch__track::after { transform: translateX(22px); }\n.uup-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: #e4e6eb !important; font: 600 14px/1.2 inherit; text-decoration: none !important; }\n.uup-btn--sm { flex: none !important; width: 44px; padding: 0; font-size: 20px; }\n.uup-dl { display: block; padding: 8px 0; border-top: 1px solid #333; color: #e4e6eb !important; text-decoration: none !important; }\n.uup-dl:first-child { border-top: none; }\n.uup-dl__name { display: block; font-weight: 600; }\n.uup-dl__meta { display: block; color: #9aa0a6; font-size: 12.5px; }\n.uup-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #ef5350; color: #fff; font-size: 11.5px; font-weight: 700; }\n.uup-muted { color: #9aa0a6; margin: 4px 0; }\n.uup-err { color: #ef5350; margin: 4px 0; }\n.uup-ok { color: #7bd88f; margin: 4px 0 8px; font-weight: 600; }\n@media (max-width: 768px) { .uu-blocks-fab { right: 14px; } }\n\n@media (max-height: 560px) { .uup { bottom: 8px; left: 76px; max-height: calc(100dvh - 16px); } }\n.uup-select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; border: 1px solid #444; }\n.uup-btn--check { flex: none !important; width: auto; padding: 0 12px; font-size: 14px; }\n";
+  style.textContent = "/* ============ UU Smart Helper — стилі content scripts ============ */\n:root {\n  --uu-accent: #1565c0;\n  --uu-accent-soft: #e8f1fd;\n  --uu-border: #cfe0f5;\n  --uu-card: #ffffff;\n  --uu-text: #1f2937;\n  --uu-muted: #6b7280;\n  --uu-star: #f59e0b;\n  --uu-danger: #d32f2f;\n  --uu-ok: #0f9d58;\n  --uu-radius: 10px;\n}\nhtml.uu-dark-mode {\n  --uu-accent: #64b5f6;\n  --uu-accent-soft: #1e1e1e;\n  --uu-border: #333;\n  --uu-card: #1e1e1e;\n  --uu-text: #e4e6eb;\n  --uu-muted: #9aa0a6;\n}\n\n/* ---------- «Чистий портал» ---------- */\nhtml.uu-clean-mode .uu-clutter { display: none !important; }\n\n.uu-clean-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  margin: 0 8px;\n  padding: 4px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: 999px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font: 600 13px/1.2 system-ui, sans-serif;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.uu-clean-toggle:hover { border-color: var(--uu-accent); }\n.uu-clean-toggle--floating { position: fixed; left: 12px; bottom: 12px; z-index: 9998; }\n\n/* ---------- Закріплені курси ---------- */\n.uu-pinned-widget {\n  background: var(--uu-accent-soft);\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  padding: 14px;\n  margin-bottom: 18px;\n  color: var(--uu-text);\n}\n.uu-pinned-widget h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }\n.uu-pinned-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));\n  gap: 8px;\n}\n.uu-pinned-card {\n  display: flex;\n  align-items: stretch;\n  background: var(--uu-card);\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  overflow: hidden;\n}\n.uu-pinned-link {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  min-height: 44px;\n  padding: 10px 12px;\n  font-weight: 600;\n  text-decoration: none !important;\n  color: var(--uu-accent) !important;\n}\n.uu-pinned-link:hover { background: rgba(100, 150, 255, 0.08); }\n.uu-pinned-remove {\n  min-width: 44px;\n  border: none;\n  border-left: 1px solid var(--uu-border);\n  background: transparent;\n  color: var(--uu-muted);\n  font-size: 20px;\n  cursor: pointer;\n}\n.uu-pinned-remove:hover { color: var(--uu-danger); }\n\n.uu-star-btn {\n  background: transparent;\n  border: none;\n  cursor: pointer;\n  font-size: 18px;\n  line-height: 1;\n  color: #999;\n  padding: 0 6px;\n  vertical-align: middle;\n}\n.uu-star-btn:hover { color: var(--uu-star); }\n.uu-star-btn.active { color: var(--uu-star); }\n\n/* ---------- Пошук по категоріях ---------- */\n.uu-cat-search {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 14px;\n  padding: 0 12px;\n  border: 2px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-card);\n  color: var(--uu-muted);\n}\n.uu-cat-search:focus-within { border-color: var(--uu-accent); }\n.uu-cat-search__input {\n  flex: 1;\n  min-height: 44px;\n  border: none !important;\n  outline: none;\n  background: transparent !important;\n  color: var(--uu-text) !important;\n  font-size: 16px; /* 16px — щоб iOS не масштабував сторінку при фокусі */\n  box-shadow: none !important;\n}\n.uu-cat-search__count { font-size: 13px; white-space: nowrap; }\n.course_category_tree .uu-hidden { display: none !important; }\n.course_category_tree .uu-match > .info { background: rgba(245, 158, 11, 0.18); border-radius: 4px; }\n.course_category_tree.uu-searching .category:not(.uu-hidden) > .content { display: block !important; }\n\n/* ---------- Toast ---------- */\n.uu-toast {\n  position: fixed;\n  bottom: 20px;\n  right: 20px;\n  max-width: min(420px, calc(100vw - 40px));\n  background: var(--uu-ok);\n  color: #fff;\n  padding: 12px 18px;\n  border-radius: 8px;\n  font: 500 15px/1.35 system-ui, sans-serif;\n  z-index: 99999;\n  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);\n  transition: opacity 0.3s, transform 0.3s;\n}\n.uu-toast--warn { background: #e65100; }\n.uu-toast--hide { opacity: 0; transform: translateY(8px); }\n\n/* ---------- Плаваючий таймер тесту ---------- */\n.uu-quiz-timer {\n  position: fixed;\n  top: 12px;\n  right: 12px;\n  z-index: 9999;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 14px;\n  border-radius: 999px;\n  background: #1565c0;\n  color: #fff;\n  font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;\n  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n  pointer-events: none;\n}\n.uu-quiz-timer[hidden] { display: none; }\n.uu-quiz-timer--danger {\n  background: var(--uu-danger);\n  animation: uu-pulse 1s ease-in-out infinite;\n}\n@keyframes uu-pulse { 50% { transform: scale(1.06); } }\n@media (prefers-reduced-motion: reduce) { .uu-quiz-timer--danger { animation: none; } }\n\n/* ---------- Озвучування ---------- */\n.uu-tts {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0 0 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--uu-border);\n  border-radius: var(--uu-radius);\n  background: var(--uu-accent-soft);\n  color: var(--uu-text);\n}\n.uu-tts__title { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; margin-right: 4px; }\n.uu-tts__btn,\n.uu-tts__rate {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 44px;\n  padding: 0 14px;\n  border: 1px solid var(--uu-border);\n  border-radius: 8px;\n  background: var(--uu-card);\n  color: var(--uu-text);\n  font-size: 15px;\n  cursor: pointer;\n}\n.uu-tts__btn:disabled { opacity: 0.45; cursor: default; }\n.uu-tts__status { font-size: 13px; color: var(--uu-muted); }\n\n/* ---------- Таблиці ---------- */\n.uu-table-scroll {\n  width: 100%;\n  overflow-x: auto;\n  -webkit-overflow-scrolling: touch;\n}\n\n/* ---------- Кнопка бічних блоків (мобільні) ---------- */\n.uu-blocks-fab { display: none; }\n\n/* ================= Темна тема ================= */\nhtml.uu-dark-mode,\nhtml.uu-dark-mode body,\nhtml.uu-dark-mode #page,\nhtml.uu-dark-mode #page-wrapper,\nhtml.uu-dark-mode #page-content,\nhtml.uu-dark-mode #page-wrapper #page,\nhtml.uu-dark-mode .container.outercont,\nhtml.uu-dark-mode #page-site-index #page,\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #region-main-box,\nhtml.uu-dark-mode #maincontainer,\nhtml.uu-dark-mode #page-footer,\nhtml.uu-dark-mode .pagelayout-standard,\nhtml.uu-dark-mode #topcourseimage {\n  background-color: #121212 !important;\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .card,\nhtml.uu-dark-mode .block,\nhtml.uu-dark-mode .block .header,\nhtml.uu-dark-mode .block .content,\nhtml.uu-dark-mode .bcmid,\nhtml.uu-dark-mode #frnt-footer,\nhtml.uu-dark-mode .course-content ul.topics li.section,\nhtml.uu-dark-mode .course-content ul.weeks li.section,\nhtml.uu-dark-mode #page-site-index #region-main .box,\nhtml.uu-dark-mode .que .history,\nhtml.uu-dark-mode .editor_atto,\nhtml.uu-dark-mode .editor_atto_toolbar,\nhtml.uu-dark-mode .qn_buttons .qnbutton,\nhtml.uu-dark-mode .path-mod-quiz #mod_quiz_navblock,\nhtml.uu-dark-mode .nav-tabs,\nhtml.uu-dark-mode .nav-tabs .nav-link.active,\nhtml.uu-dark-mode .course-content .section,\nhtml.uu-dark-mode .coursebox,\nhtml.uu-dark-mode .dashboard-card,\nhtml.uu-dark-mode .course-info-container,\nhtml.uu-dark-mode .activity-item,\nhtml.uu-dark-mode .que .formulation,\nhtml.uu-dark-mode .que .info,\nhtml.uu-dark-mode .que .outcome,\nhtml.uu-dark-mode .que .comment,\nhtml.uu-dark-mode .modal-content,\nhtml.uu-dark-mode .dropdown-menu,\nhtml.uu-dark-mode .popover,\nhtml.uu-dark-mode .list-group-item,\nhtml.uu-dark-mode .drawer,\nhtml.uu-dark-mode #nav-drawer,\nhtml.uu-dark-mode .breadcrumb,\nhtml.uu-dark-mode .course_category_tree .category > .info,\nhtml.uu-dark-mode .uu-pinned-widget,\nhtml.uu-dark-mode .uu-pinned-card {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode header,\nhtml.uu-dark-mode #adaptable-page-header-wrapper,\nhtml.uu-dark-mode #above-header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode #page-second-header,\nhtml.uu-dark-mode #page-navbar,\nhtml.uu-dark-mode .navbar,\nhtml.uu-dark-mode #header,\nhtml.uu-dark-mode #main-navbar,\nhtml.uu-dark-mode .secondary-navigation,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode .page-header-headings {\n  background-color: #181818 !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode h1, html.uu-dark-mode h2, html.uu-dark-mode h3,\nhtml.uu-dark-mode h4, html.uu-dark-mode h5, html.uu-dark-mode h6,\nhtml.uu-dark-mode p, html.uu-dark-mode li, html.uu-dark-mode label,\nhtml.uu-dark-mode td, html.uu-dark-mode th, html.uu-dark-mode dt, html.uu-dark-mode dd,\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .text-muted, html.uu-dark-mode .dimmed_text { color: #9aa0a6 !important; }\nhtml.uu-dark-mode a,\nhtml.uu-dark-mode a:visited,\nhtml.uu-dark-mode .btn-link { color: #64b5f6 !important; }\nhtml.uu-dark-mode table,\nhtml.uu-dark-mode .table,\nhtml.uu-dark-mode .generaltable,\nhtml.uu-dark-mode .generaltable th,\nhtml.uu-dark-mode .generaltable td,\nhtml.uu-dark-mode .user-grade td,\nhtml.uu-dark-mode .user-grade th {\n  background-color: #1a1a1a !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\nhtml.uu-dark-mode .generaltable tbody tr:nth-of-type(odd) td { background-color: #202020 !important; }\nhtml.uu-dark-mode input:not([type=\"radio\"]):not([type=\"checkbox\"]):not([type=\"submit\"]):not([type=\"button\"]),\nhtml.uu-dark-mode textarea,\nhtml.uu-dark-mode select,\nhtml.uu-dark-mode .form-control,\nhtml.uu-dark-mode .custom-select,\nhtml.uu-dark-mode .form-select,\nhtml.uu-dark-mode .editor_atto_content {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .btn-secondary,\nhtml.uu-dark-mode .btn-outline-secondary {\n  background-color: #2a2a2a !important;\n  color: #e4e6eb !important;\n  border-color: #444 !important;\n}\nhtml.uu-dark-mode .alert { background-color: #24303d !important; color: #e4e6eb !important; border-color: #345 !important; }\nhtml.uu-dark-mode hr { border-color: #333 !important; }\n/* Зображення, відео, плеєри та формули — без змін кольорів */\nhtml.uu-dark-mode img,\nhtml.uu-dark-mode video,\nhtml.uu-dark-mode iframe,\nhtml.uu-dark-mode .mediaplugin,\nhtml.uu-dark-mode .MathJax,\nhtml.uu-dark-mode svg image { filter: none !important; }\nhtml.uu-dark-mode ::selection { background: #2f5d8a; color: #fff; }\n\n/* ================= Смартфони та планшети ================= */\n@media (max-width: 768px) {\n  .uu-star-btn { padding: 8px 10px; font-size: 22px; }\n  .uu-pinned-grid { grid-template-columns: 1fr; }\n  .uu-clean-toggle span { display: none; } /* лише іконка в тісній шапці */\n  .uu-clean-toggle { min-width: 40px; min-height: 40px; justify-content: center; padding: 4px; }\n\n  /* Бічні панелі блоків приховані, поки не натиснуто кнопку */\n  html:not(.uu-blocks-open) #block-region-side-pre,\n  html:not(.uu-blocks-open) #block-region-side-post,\n  html:not(.uu-blocks-open) [data-region=\"blocks-column\"] { display: none !important; }\n  html.uu-blocks-open #block-region-side-pre,\n  html.uu-blocks-open #block-region-side-post,\n  html.uu-blocks-open [data-region=\"blocks-column\"] { display: block !important; width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }\n  /* Adaptable: основна колонка займає всю ширину, коли блоки сховані */\n  html:not(.uu-blocks-open) #region-main.span9,\n  html:not(.uu-blocks-open) #region-main[class*=\"col-\"] { flex: 0 0 100% !important; max-width: 100% !important; width: 100% !important; }\n  .uu-clean-toggle--floating { bottom: 76px; }\n\n  .uu-blocks-fab {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    position: fixed;\n    right: 14px;\n    bottom: 14px;\n    width: 52px;\n    height: 52px;\n    border-radius: 50%;\n    border: none;\n    background: var(--uu-accent);\n    color: #fff;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);\n    z-index: 9998;\n  }\n  .uu-toast { right: 12px; left: 12px; bottom: 76px; max-width: none; }\n  .uu-quiz-timer { top: 8px; right: 8px; font-size: 16px; padding: 6px 12px; }\n  .uu-tts { gap: 6px; }\n  .uu-tts__btn span { display: none; }\n  .uu-tts__btn { padding: 0 12px; }\n\n  /* Питання тесту: інфо-блок над питанням, а не збоку — тексту більше місця */\n  .que { flex-direction: column; }\n  .que .info { float: none !important; width: auto !important; margin: 0 0 8px !important; }\n  .que .content { margin-left: 0 !important; }\n\n  #region-main table.generaltable td,\n  #region-main table.generaltable th { white-space: nowrap; }\n}\n\nhtml.uu-dark-mode .uu-cat-search__input { background: transparent !important; border: none !important; }\n\n/* Темна тема: світлі вставки викладачів, банери, таймер тесту, коробки Moodle */\nhtml.uu-dark-mode #quiz-timer,\nhtml.uu-dark-mode .mod_label,\nhtml.uu-dark-mode .activity.label .contentwithoutlink,\nhtml.uu-dark-mode .box,\nhtml.uu-dark-mode .generalbox,\nhtml.uu-dark-mode .bg-white,\nhtml.uu-dark-mode .bg-light,\nhtml.uu-dark-mode .well,\nhtml.uu-dark-mode .quizinfo,\nhtml.uu-dark-mode .submissionstatustable,\nhtml.uu-dark-mode .card-footer,\nhtml.uu-dark-mode .card-header {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #3a3a3a !important;\n}\n/* Вбудовані кольори з HTML викладача (світлі фони, темний текст) */\nhtml.uu-dark-mode #region-main [style*=\"background\"]:not(img):not(video):not(.uu-quiz-timer) {\n  background-color: #1e1e1e !important;\n  background-image: none !important;\n}\nhtml.uu-dark-mode #region-main [style*=\"color\"]:not(img):not(video),\nhtml.uu-dark-mode #region-main font[color] {\n  color: #e4e6eb !important;\n}\nhtml.uu-dark-mode .que .formulation { background-color: #17262d !important; border-color: #2c4a55 !important; }\nhtml.uu-dark-mode input[type=\"radio\"],\nhtml.uu-dark-mode input[type=\"checkbox\"] { accent-color: #64b5f6; }\nhtml.uu-dark-mode .uu-table-scroll { scrollbar-color: #555 #1a1a1a; }\nhtml.uu-dark-mode { scrollbar-color: #555 #121212; }\nhtml.uu-dark-mode #region-main,\nhtml.uu-dark-mode #page-header,\nhtml.uu-dark-mode #page-wrapper { border-color: #333 !important; }\n\n/* ---------- Автовхід ---------- */\n.uu-login-overlay {\n  position: fixed; inset: 0; z-index: 100000;\n  display: flex; align-items: center; justify-content: center;\n  background: rgba(10, 18, 30, 0.82);\n}\n.uu-login-overlay__card {\n  display: flex; flex-direction: column; align-items: center; gap: 16px;\n  padding: 28px 36px; border-radius: 16px; background: #1e1e1e; color: #e4e6eb;\n  font: 600 20px/1.4 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n}\n.uu-login-overlay__card p { margin: 0; }\n.uu-login-overlay__spin {\n  width: 44px; height: 44px; border-radius: 50%;\n  border: 5px solid #333; border-top-color: #64b5f6; animation: uu-spin .8s linear infinite;\n}\n@keyframes uu-spin { to { transform: rotate(360deg); } }\n\n.uu-save-login {\n  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100000;\n  width: min(520px, calc(100vw - 24px)); padding: 18px 20px; border-radius: 14px;\n  background: #1e2a3a; color: #e4e6eb; border: 2px solid #64b5f6;\n  font: 16px/1.45 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.45);\n}\n.uu-save-login__title { margin: 0 0 6px; font-size: 19px; font-weight: 700; }\n.uu-save-login__text { margin: 0 0 14px; color: #b9c7da; }\n.uu-save-login__row { display: flex; gap: 10px; }\n.uu-save-login__row button {\n  min-height: 48px; padding: 0 18px; border-radius: 10px; border: none; cursor: pointer;\n  font: 700 16px/1 system-ui, sans-serif;\n}\n.uu-save-login__yes { flex: 1; background: #64b5f6; color: #0d1b2a; }\n.uu-save-login__no { background: #2e3b4d; color: #e4e6eb; }\n\n/* Темна тема: сторінка входу (Moodle 3.8 / Adaptable / 4.x) */\nhtml.uu-dark-mode .loginbox,\nhtml.uu-dark-mode .loginpanel,\nhtml.uu-dark-mode .login-container,\nhtml.uu-dark-mode .login-wrapper,\nhtml.uu-dark-mode .login,\nhtml.uu-dark-mode .signuppanel,\nhtml.uu-dark-mode #page-login-index .card,\nhtml.uu-dark-mode #page-login-index .card-body {\n  background-color: #1e1e1e !important;\n  color: #e4e6eb !important;\n  border-color: #333 !important;\n}\n\n/* ---------- Озвучування (Piper) ---------- */\n.uu-tts { flex-direction: column; align-items: stretch; }\n.uu-tts__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.uu-tts__row--info { font-size: 14px; color: var(--uu-muted); gap: 14px; }\n.uu-tts__btn--main { background: var(--uu-accent) !important; color: #0d1b2a !important; border-color: var(--uu-accent) !important; font-weight: 700; }\nhtml:not(.uu-dark-mode) .uu-tts__btn--main { color: #fff !important; }\n.uu-tts__engine { font-weight: 600; }\n.uu-tts__caption {\n  margin: 4px 0 0; padding: 12px 14px; border-radius: 10px;\n  background: rgba(100, 181, 246, 0.12); border-left: 4px solid var(--uu-accent);\n  font-size: 20px; line-height: 1.5; color: var(--uu-text);\n}\n.uu-tts__caption[hidden] { display: none; }\n\n/* ---------- Мої тести ---------- */\n.uu-quizzes {\n  margin: 0 0 18px; padding: 14px 16px;\n  border: 1px solid var(--uu-border); border-radius: var(--uu-radius);\n  background: var(--uu-card); color: var(--uu-text); font-size: 17px;\n}\n.uu-quizzes__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }\n.uu-quizzes__head h3 { margin: 0; font-size: 22px; font-weight: 700; color: var(--uu-text); }\n.uu-quizzes__refresh { font-size: 16px; }\n.uu-quizzes__status { margin: 6px 0 10px; color: var(--uu-muted); font-size: 15px; }\n.uu-quizzes__list { list-style: none; margin: 0; padding: 0; }\n.uu-quiz { padding: 10px 12px; margin: 0 0 8px; border-radius: 8px; border-left: 5px solid var(--uu-border); background: var(--uu-accent-soft); }\n.uu-quiz--todo { border-left-color: var(--uu-accent); }\n.uu-quiz--warn { border-left-color: #f59e0b; }\n.uu-quiz--ok { border-left-color: var(--uu-ok); }\n.uu-quiz--urgent { border-left-color: var(--uu-danger); }\n.uu-quiz__name { display: block; font-size: 19px; font-weight: 700; color: var(--uu-accent) !important; text-decoration: none; line-height: 1.3; }\n.uu-quiz__name:hover { text-decoration: underline; }\n.uu-quiz__meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 4px; font-size: 15px; color: var(--uu-muted); }\n.uu-quiz__due { font-weight: 600; color: var(--uu-text); }\n.uu-quiz--urgent .uu-quiz__due { color: var(--uu-danger); }\n.uu-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.5; margin-left: 6px; vertical-align: middle; }\n.uu-quiz__meta .uu-chip { margin-left: 0; }\n.uu-chip--todo { background: var(--uu-accent); color: #fff; }\nhtml.uu-dark-mode .uu-chip--todo { color: #0d1b2a; }\n.uu-chip--warn { background: #f59e0b; color: #1a1300; }\n.uu-chip--ok { background: var(--uu-ok); color: #fff; }\n.uu-chip--muted { background: transparent; border: 1px solid var(--uu-border); color: var(--uu-muted); }\n.uu-quizzes__note { margin: 8px 0; font-size: 15px; color: var(--uu-muted); }\n.uu-quizzes__empty { margin: 4px 0; font-size: 18px; }\n.uu-quizzes__more { margin-top: 8px; }\n.uu-quizzes__more summary { cursor: pointer; font-size: 16px; font-weight: 600; padding: 6px 0; color: var(--uu-text); }\n\n/* ---------- ШІ-помічник ---------- */\n.uu-ai-fab {\n  /* зліва над ⚙: на iPad правий край сторінки може бути за межами екрана */\n  position: fixed; left: 14px; bottom: 80px; z-index: 99991;\n  min-width: 58px; height: 58px; padding: 0 14px; border-radius: 29px; border: none;\n  background: linear-gradient(135deg, #6d5dfc, #1e88e5); color: #fff;\n  font: 700 20px/1 system-ui, -apple-system, \"Segoe UI\", sans-serif; letter-spacing: .5px;\n  box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer;\n}\n.uu-ai-fab[hidden], .uu-ai[hidden], .uu-ai__settings[hidden], .uu-ai__history[hidden] { display: none !important; }\n.uu-ai {\n  position: fixed; top: 0; left: 0; bottom: 0; z-index: 99992; width: min(480px, 100vw);\n  display: flex; flex-direction: column; background: #15171c; color: #e8eaed;\n  font: 17px/1.5 system-ui, -apple-system, \"Segoe UI\", sans-serif; box-shadow: 8px 0 28px rgba(0,0,0,.45);\n  border-right: 1px solid #2c2f36;\n}\nhtml:not(.uu-dark-mode) .uu-ai { background: #fff; color: #1f2937; border-color: #d6dde8; }\n.uu-ai * { box-sizing: border-box; }\n.uu-ai__head { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); border-bottom: 1px solid rgba(127,127,127,.25); flex-wrap: nowrap; min-width: 0; }\n.uu-ai__title { font-size: 18px; margin-right: 4px; white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.uu-ai__sp { flex: 1 1 0; min-width: 0; }\n.uu-ai__model { font-size: 13px; opacity: .7; min-width: 0; flex: 0 1 auto; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.uu-ai select, .uu-ai input, .uu-ai textarea {\n  font: inherit; color: inherit; background: rgba(127,127,127,.12); border: 1px solid rgba(127,127,127,.35); border-radius: 10px; padding: 8px 10px;\n}\n.uu-ai__prov { padding: 4px 8px; font-size: 15px; }\n.uu-ai__icon { background: none; border: none; color: inherit; font-size: 22px; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; }\n.uu-ai__icon:hover { background: rgba(127,127,127,.18); }\n.uu-ai__settings, .uu-ai__history { padding: 12px 14px; border-bottom: 1px solid rgba(127,127,127,.25); max-height: 60vh; overflow: auto; }\n.uu-ai__settings h4 { margin: 0 0 6px; font-size: 18px; }\n.uu-ai__key { width: 100%; margin: 6px 0; }\n.uu-ai__row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }\n.uu-ai__btn { background: #1e88e5; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }\n.uu-ai__btn--ghost { background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.45); }\n.uu-ai__muted { opacity: .72; font-size: 14px; margin: 6px 0; }\n.uu-ai__muted a { color: #64b5f6; }\n.uu-ai__msel { max-width: 100%; }\n.uu-ai__hrow { display: flex; align-items: center; gap: 6px; }\n.uu-ai__hopen { flex: 1; text-align: left; background: none; border: none; color: inherit; font: inherit; padding: 8px 4px; cursor: pointer; border-radius: 8px; }\n.uu-ai__hopen:hover { background: rgba(127,127,127,.15); }\n.uu-ai__list { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }\n.uu-ai__hello { opacity: .9; }\n.uu-ai__msg { padding: 10px 12px; border-radius: 14px; max-width: 100%; overflow-wrap: anywhere; }\n.uu-ai__msg--me { align-self: flex-end; background: #1e88e5; color: #fff; max-width: 88%; white-space: pre-wrap; }\n.uu-ai__msg--ai { background: rgba(127,127,127,.14); }\n.uu-ai__md h2, .uu-ai__md h3, .uu-ai__md h4, .uu-ai__md h5 { margin: 8px 0 4px; font-size: 18px; }\n.uu-ai__md p { margin: 4px 0; }\n.uu-ai__md table { border-collapse: collapse; margin: 6px 0; font-size: 15px; display: block; overflow-x: auto; }\n.uu-ai__md td, .uu-ai__md th { border: 1px solid rgba(127,127,127,.5); padding: 4px 6px; }\n.uu-ai__md pre { background: rgba(0,0,0,.35); padding: 8px; border-radius: 8px; overflow-x: auto; font-size: 14px; white-space: pre-wrap; }\n.uu-ai__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }\n.uu-ai__acts button, .uu-ai__quick button {\n  background: transparent; color: inherit; border: 1px solid rgba(127,127,127,.45); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 15px; cursor: pointer;\n}\n.uu-ai__acts button:hover, .uu-ai__quick button:hover { background: rgba(127,127,127,.18); }\n.uu-ai__step { font-size: 14px; opacity: .75; padding-left: 4px; }\n.uu-ai__thinking { display: flex; align-items: center; gap: 10px; }\n.uu-ai__stop { background: none; border: 1px solid rgba(127,127,127,.5); color: inherit; border-radius: 999px; padding: 2px 10px; font-size: 13px; cursor: pointer; }\n.uu-ai__quick { display: flex; gap: 6px; padding: 6px 12px 0; flex-wrap: wrap; }\n.uu-ai__chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px; }\n.uu-ai__file { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; background: rgba(127,127,127,.18); border-radius: 999px; padding: 2px 10px; margin: 4px 4px 0 0; }\n.uu-ai__file button { background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; }\n.uu-ai__bar { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }\n.uu-ai__input { flex: 1; resize: none; min-height: 48px; max-height: 160px; font-size: 17px !important; }\n.uu-ai__attach, .uu-ai__send { width: 48px; height: 48px; border-radius: 12px; border: none; font-size: 22px; cursor: pointer; flex: none; }\n.uu-ai__attach { background: rgba(127,127,127,.18); color: inherit; }\n.uu-ai__send { background: #1e88e5; color: #fff; }\n.uu-ai__send:disabled { opacity: .5; }\n@media (max-width: 768px) { .uu-ai { width: 100vw; border-right: none; } }\n@media (min-width: 900px) { html.uu-ai-open body { margin-left: 480px; } }\n\n.uu-ai__steps { margin: 6px 0 8px 20px; padding: 0; }\n.uu-ai__steps li { margin: 6px 0; }\nhtml .uu-ai a.uu-ai__btn--link, html.uu-dark-mode .uu-ai a.uu-ai__btn--link { display: inline-block; text-decoration: none !important; color: #fff !important; background: #1e88e5 !important; padding: 6px 12px; }\n.uu-ai__acc { border-color: #8e7dff !important; }\n.uu-ai__accnote { margin: 8px 0; font-weight: 600; }\n.uu-ai__flink { display: block; margin: 4px 0; color: #64b5f6 !important; font-size: 16px; }\nhtml .uu-ai a.uu-ai__open, html.uu-dark-mode .uu-ai a.uu-ai__open { display: block; margin: 4px 0; padding: 12px 14px; border-radius: 12px; background: #1e88e5; color: #fff !important; font-weight: 700; font-size: 17px; text-decoration: none !important; }\n.uu-ai__md a { color: #64b5f6 !important; text-decoration: underline; }\n.uu-clean-toggle[hidden] { display: none !important; }\n.uu-reveal { outline: 4px solid #fdd835 !important; outline-offset: 3px; transition: outline-color .4s; }\n.uu-ai__hello h4 { margin: 0 0 8px; font-size: 18px; }\n.uu-ai__tips { margin: 0 0 8px 18px; padding: 0; } .uu-ai__tips li { margin: 6px 0; }\n.uu-ai__big { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin: 8px 0; padding: 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.45); background: rgba(30,136,229,.16); color: inherit; font: inherit; cursor: pointer; }\n.uu-ai__big b { font-size: 17px; } .uu-ai__big span { font-size: 14px; opacity: .8; }\nhtml .uu-ai a.uu-ai__help { display: inline-block; margin: 4px 0; color: #64b5f6 !important; font-size: 15px; }\n.uu-ai__ver { font-size: 12px; font-weight: 400; opacity: .6; margin-left: 4px; }\n.uu-ai__md table a { color: #64b5f6 !important; }\n.uu-ai__pulse { background: #1e88e5 !important; color: #fff !important; animation: uu-pulse 1.2s ease-in-out infinite; }\n@keyframes uu-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(30,136,229,.7); } 50% { box-shadow: 0 0 0 8px rgba(30,136,229,0); } }\n\n/* ===================== Адаптація під пристрій ===================== */\n/* Користувач може змінити масштаб у ⚙ (html[data-uu-scale]) */\n.uu-ai__icon { flex: none; }\n.uu-ai__prov { flex: none; }\n.uu-ai-fab { bottom: calc(80px + env(safe-area-inset-bottom)); left: calc(14px + env(safe-area-inset-left)); }\n/* Великі монітори: ширше вікно ШІ і більший текст */\n@media (min-width: 1600px) {\n  .uu-ai { width: 560px; font-size: 18px; }\n  html.uu-ai-open body { margin-left: 560px !important; }\n  .uu-quizzes { font-size: 18px; }\n}\n/* Планшет вертикально / вузькі ноутбуки: вікно ШІ поверх сторінки */\n@media (max-width: 899px) {\n  .uu-ai { width: min(520px, 100vw); }\n}\n/* Телефон */\n@media (max-width: 600px) {\n  .uu-ai { width: 100vw; font-size: 16px; }\n  .uu-ai__model { display: none; }\n  .uu-ai__title small { display: none; }\n  .uu-ai__icon { width: 40px; height: 44px; font-size: 21px; }\n  .uu-ai__title { font-size: 16px; }\n  .uu-ai__prov { max-width: 112px; padding: 4px 6px; font-size: 15px; }\n  .uu-ai__head { gap: 2px; padding-left: 10px; padding-right: 4px; }\n  .uu-ai-fab { min-width: 50px; height: 50px; font-size: 18px; bottom: calc(74px + env(safe-area-inset-bottom)); opacity: .92; }\n  .uu-quizzes { padding: 12px; font-size: 16px; }\n  .uu-quizzes__head h3 { font-size: 20px; }\n  .uu-quiz__name { font-size: 17px; }\n  .uu-ai__msg--me { max-width: 94%; }\n}\n/* Низький екран (телефон горизонтально, iPad з клавіатурою) — компактно */\n@media (max-height: 560px) {\n  .uu-ai__head { padding-top: 4px; padding-bottom: 4px; }\n  .uu-ai__icon { width: 38px; height: 38px; font-size: 19px; }\n  .uu-ai__quick { flex-wrap: nowrap; overflow-x: auto; padding-top: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }\n  .uu-ai__quick::-webkit-scrollbar { display: none; }\n  .uu-ai__quick button { flex: none; padding: 4px 10px; font-size: 14px; }\n  .uu-ai__bar { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }\n  .uu-ai__input { min-height: 40px; max-height: 80px; }\n  .uu-ai__attach, .uu-ai__send { width: 42px; height: 42px; }\n  .uu-ai__settings, .uu-ai__history { max-height: 48vh; }\n  .uu-ai__hello h4 { display: none; }\n  .uu-ai-fab { bottom: calc(68px + env(safe-area-inset-bottom)); height: 46px; min-width: 46px; }\n}\n/* Пальці: усі кнопки не менше 44 пікселів на сенсорних екранах */\n@media (pointer: coarse) {\n  .uu-ai__acts button, .uu-ai__quick button { min-height: 40px; }\n  .uu-tts__btn, .uu-quizzes__refresh, .uu-clean-toggle { min-height: 44px; }\n  .uu-quiz__name { padding: 4px 0; }\n}\n/* Масштаб тексту з налаштувань */\nhtml[data-uu-scale=\"large\"] .uu-ai, html[data-uu-scale=\"large\"] .uu-quizzes, html[data-uu-scale=\"large\"] .uu-tts { font-size: 120%; }\nhtml[data-uu-scale=\"xlarge\"] .uu-ai, html[data-uu-scale=\"xlarge\"] .uu-quizzes, html[data-uu-scale=\"xlarge\"] .uu-tts { font-size: 140%; }\n@media (prefers-reduced-motion: reduce) { .uu-ai__pulse { animation: none; } }\nhtml[data-uu-scale=\"large\"] { font-size: 112.5% !important; }\nhtml[data-uu-scale=\"xlarge\"] { font-size: 125% !important; }\nhtml[data-uu-scale=\"large\"] body, html[data-uu-scale=\"large\"] #page { font-size: 1.06rem; }\nhtml[data-uu-scale=\"xlarge\"] body, html[data-uu-scale=\"xlarge\"] #page { font-size: 1.12rem; }\n\n/* «Зараз на сайті»: список людей ніколи не показуємо — лише кількість */\n.uu-online-hide, .uu-online ul, .uu-online ol, .uu-online .list, .uu-online .listentry, .uu-online .user, .uu-online .userpicture, .uu-online table, .uu-online img { display: none !important; }\n.uu-online-count { margin: 4px 0 !important; font-size: 16px; font-weight: 600; }\n\n/* ===== Бічні блоки: текст не налазить один на одного (на будь-якому масштабі) ===== */\n#block-region-side-pre .block, #block-region-side-post .block, [data-region=\"blocks-column\"] .block, aside .block {\n  line-height: 1.4 !important;\n  overflow-wrap: anywhere;\n}\n#block-region-side-pre .block *, #block-region-side-post .block *, [data-region=\"blocks-column\"] .block *, aside .block * {\n  line-height: inherit !important;\n}\n/* величезні шрифти з HTML-вставок (font-size у style) — до читабельного розміру */\n#block-region-side-pre [style*=\"font-size\"], #block-region-side-post [style*=\"font-size\"], [data-region=\"blocks-column\"] [style*=\"font-size\"], aside .block [style*=\"font-size\"] {\n  font-size: 1.05em !important;\n}\n#block-region-side-pre font[size], #block-region-side-post font[size], aside .block font[size] { font-size: 1.05em !important; }\n/* навігація: однаковий розмір пунктів */\n.block_navigation .content, .block_settings .content { font-size: 15px !important; }\n.block_navigation li, .block_settings li { margin: 2px 0; }\nhtml[data-uu-scale=\"large\"] .block_navigation .content, html[data-uu-scale=\"large\"] .block_settings .content { font-size: 17px !important; }\nhtml[data-uu-scale=\"xlarge\"] .block_navigation .content, html[data-uu-scale=\"xlarge\"] .block_settings .content { font-size: 19px !important; }\n\n/* ---------- Банер оновлення ---------- */\n.uu-upd {\n  position: fixed;\n  left: 20px;\n  bottom: 20px;\n  z-index: 2147483000;\n  width: min(460px, calc(100vw - 40px));\n  box-sizing: border-box;\n  padding: 18px 20px;\n  border-radius: 12px;\n  background: #1b2430;\n  color: #f1f5f9;\n  border: 2px solid #43a047;\n  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);\n  font: 17px/1.45 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;\n}\n.uu-upd--done { border-color: #64b5f6; }\n.uu-upd__title { margin: 0 0 8px; font-size: 20px; font-weight: 700; color: #fff; }\n.uu-upd__text { margin: 0 0 10px; color: #dbe4ee; }\n.uu-upd__msg:empty { display: none; }\n.uu-upd__row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }\n.uu-upd__btn {\n  display: inline-block;\n  min-height: 44px;\n  padding: 10px 18px;\n  border-radius: 8px;\n  border: 1px solid #5b6b7c;\n  background: transparent;\n  color: #f1f5f9;\n  font: inherit;\n  font-weight: 600;\n  text-decoration: none;\n  cursor: pointer;\n}\n.uu-upd__btn--primary { background: #2e7d32; border-color: #2e7d32; color: #fff; }\n.uu-upd__btn:hover { filter: brightness(1.15); }\n.uu-upd__btn:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }\n.uu-upd__btn:disabled { opacity: .6; cursor: wait; }\n\n/* ---------- ШІ: вхід Google / OpenRouter / інший API ---------- */\n.uu-ai__model:has(.uu-ai__ava) { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; opacity: .9; }\n.uu-ai__ava { width: 22px; height: 22px; border-radius: 50%; flex: none; object-fit: cover; }\n.uu-ai__ava--big { width: 44px; height: 44px; }\n.uu-ai__who { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }\n.uu-ai__btn--google { background: #fff; color: #1f1f1f; border: 1px solid #747775; }\n.uu-ai__btn--big { display: block; width: 100%; padding: 14px; font-size: 17px; margin: 6px 0 8px; }\n.uu-ai__btn:disabled { opacity: .5; cursor: not-allowed; }\n.uu-ai__err { color: #ef5350; margin: 6px 0; }\n.uu-ai__settings details { margin: 8px 0; }\n.uu-ai__settings summary { cursor: pointer; padding: 6px 0; }\n.uu-ai__settings label input.uu-ai__key { display: block; width: 100%; margin-top: 4px; }\n@media (min-width: 769px) { .uu-ai__prov { max-width: 150px; } }\n\n/* ---------- Панель ⚙ (userscript) ---------- */\n.uup-fab {\n  position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 99990;\n  width: 52px; height: 52px; border-radius: 50%; border: none;\n  background: #1e6fd9; color: #fff; font-size: 26px; line-height: 1;\n  box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer;\n}\n.uup {\n  position: fixed; left: 12px; bottom: 76px; z-index: 99991;\n  width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 100px); max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;\n  padding: 12px; border-radius: 16px; background: #121212; color: #e4e6eb;\n  border: 1px solid #333; box-shadow: 0 10px 40px rgba(0,0,0,.5);\n  font: 15px/1.4 -apple-system, system-ui, sans-serif;\n}\n.uup * { box-sizing: border-box; }\n.uup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 17px; }\n.uup-x { width: 44px; height: 44px; border: none; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; font-size: 24px; }\n.uup-card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }\n.uup-card h3 { margin: 0 0 6px; font-size: 15px; color: #f5f7fb; }\n.uup-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }\n.uup-row > .uup-btn { flex: 1; }\n.uup-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-top: 1px solid #333; cursor: pointer; }\n.uup-switch:first-of-type { border-top: none; }\n.uup-switch__text { display: flex; flex-direction: column; }\n.uup-switch__text small { color: #9aa0a6; font-size: 12.5px; }\n.uup-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }\n.uup-switch__track { flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; background: #4a4a4a; transition: background .2s; }\n.uup-switch__track::after { content: \"\"; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }\n.uup-switch input:checked + .uup-switch__track { background: #64b5f6; }\n.uup-switch input:checked + .uup-switch__track::after { transform: translateX(22px); }\n.uup-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: #e4e6eb !important; font: 600 14px/1.2 inherit; text-decoration: none !important; }\n.uup-btn--sm { flex: none !important; width: 44px; padding: 0; font-size: 20px; }\n.uup-dl { display: block; padding: 8px 0; border-top: 1px solid #333; color: #e4e6eb !important; text-decoration: none !important; }\n.uup-dl:first-child { border-top: none; }\n.uup-dl__name { display: block; font-weight: 600; }\n.uup-dl__meta { display: block; color: #9aa0a6; font-size: 12.5px; }\n.uup-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #ef5350; color: #fff; font-size: 11.5px; font-weight: 700; }\n.uup-muted { color: #9aa0a6; margin: 4px 0; }\n.uup-err { color: #ef5350; margin: 4px 0; }\n.uup-ok { color: #7bd88f; margin: 4px 0 8px; font-weight: 600; }\n@media (max-width: 768px) { .uu-blocks-fab { right: 14px; } }\n\n@media (max-height: 560px) { .uup { bottom: 8px; left: 76px; max-height: calc(100dvh - 16px); } }\n.uup-select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 10px; background: #2a2a2a; color: #e4e6eb; border: 1px solid #444; }\n.uup-btn--check { flex: none !important; width: auto; padding: 0 12px; font-size: 14px; }\n";
   const put = () => (document.head || document.documentElement).appendChild(style);
   if (document.documentElement) put();
   else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
@@ -3099,8 +3099,66 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   };
 })();
 
+/* ==== shared/gis-bridge.js ==== */
+/*
+ * Міст до Google Identity Services (офіційна бібліотека входу Google, OAuth 2.0 token flow).
+ * Працює в контексті сторінки vo.uu.edu.ua — саме це джерело вказане в OAuth-клієнті Google.
+ * Розширення спілкується з ним подіями DOM:
+ *   uu-gis-request  {id, op: 'load' | 'token' | 'revoke', clientId, scope, prompt, hint, token}
+ *   uu-gis-response {id, access_token, expires_in, scope} або {id, error, error_description}
+ * Токен передається лише назад розширенню; паролі Google сюди ніколи не потрапляють.
+ */
+(() => {
+  if (window.__uuGisBridge) return;
+  window.__uuGisBridge = true;
+  const root = document.documentElement;
+  root.dataset.uuGisBridge = '1';
+
+  let loading = null;
+  const load = () => loading || (loading = new Promise((resolve, reject) => {
+    if (window.google?.accounts?.oauth2) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => (window.google?.accounts?.oauth2 ? resolve() : reject(new Error('gsi')));
+    s.onerror = () => { loading = null; reject(new Error('gsi')); };
+    (document.head || root).append(s);
+  }).then(() => { root.dataset.uuGis = 'ready'; }));
+
+  const reply = (id, data) => document.dispatchEvent(new CustomEvent('uu-gis-response', { detail: JSON.stringify({ id, ...data }) }));
+
+  document.addEventListener('uu-gis-request', (e) => {
+    let req;
+    try { req = JSON.parse(e.detail); } catch (_) { return; }
+    if (!req || !req.id) return;
+    if (req.op === 'load') {
+      load().then(() => reply(req.id, { ok: true }), () => reply(req.id, { error: 'load_failed', error_description: 'Не вдалося завантажити вхід Google (перевірте інтернет).' }));
+      return;
+    }
+    const oauth2 = window.google?.accounts?.oauth2;
+    if (!oauth2) { load().catch(() => {}); reply(req.id, { error: 'not_ready', error_description: 'Вхід Google ще завантажується — спробуйте ще раз.' }); return; }
+    if (req.op === 'revoke') { oauth2.revoke(String(req.token || ''), () => reply(req.id, { ok: true })); return; }
+    if (req.op !== 'token') return;
+    try {
+      const client = oauth2.initTokenClient({
+        client_id: String(req.clientId),
+        scope: String(req.scope),
+        callback: (r) => reply(req.id, r.error
+          ? { error: r.error, error_description: r.error_description || r.error }
+          : { access_token: r.access_token, expires_in: r.expires_in, scope: r.scope }),
+        error_callback: (err) => reply(req.id, { error: err?.type || 'popup_failed', error_description: err?.type === 'popup_closed' ? 'Вікно Google закрито.' : 'Браузер заблокував вікно Google — дозвольте спливаючі вікна для vo.uu.edu.ua.' })
+      });
+      // викликається синхронно в межах натискання кнопки — вікно не блокується
+      client.requestAccessToken({ prompt: req.prompt ?? '', ...(req.hint ? { hint: req.hint } : {}) });
+    } catch (err) {
+      reply(req.id, { error: 'init_failed', error_description: String(err?.message || err) });
+    }
+  });
+})();
+
 /* ==== content/ai.js ==== */
-/* ШІ-помічник у вікні на порталі: Gemini, ChatGPT або Claude за вашим API-ключем.
+/* ШІ-помічник у вікні на порталі: Gemini, ChatGPT, Claude, OpenRouter та будь-який OpenAI-сумісний API.
+ * Підключення — лише офіційними способами: OAuth 2.0 (Google Identity Services, OpenRouter PKCE) або API-ключ.
  * Помічник бачить лише те, про що ви просите: сам відкриває названий курс, завдання,
  * лекцію чи файл (кожен крок видно в чаті), нічого не надсилає на портал.
  * Ключі й чати зберігаються лише у вашому браузері. */
@@ -3108,14 +3166,36 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   const UUH = window.UUH;
   const ORIGIN = 'https://vo.uu.edu.ua';
   const MAX_TOOL_STEPS = 10;
-  const UU_VERSION = '1.6.1'.startsWith('__') ? (browser.runtime.getManifest?.().version || '') : '1.6.1';
+  const UU_VERSION = '1.7.0'.startsWith('__') ? (browser.runtime.getManifest?.().version || '') : '1.7.0';
   const MAX_TEXT = 40000;
   const MAX_FILE = 15 * 1048576;
+
+  /* ===== Конфіг підключень (заповнює автор розширення, див. docs/AI-CONNECT.md) ===== */
+  // OAuth-клієнт Google типу «Веб-застосунок» з авторизованим джерелом https://vo.uu.edu.ua
+  const GOOGLE_CLIENT_ID = '';
+  // Необов’язково: id проєкту Google Cloud, на який рахуються запити (заголовок x-goog-user-project)
+  const GOOGLE_PROJECT_ID = '';
+  // Офіційні області доступу Gemini API для OAuth + ім’я й аватар для шапки чату
+  const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/generative-language.retriever openid email profile';
+  // Каскад моделей для входу через Google при 429 / 503
+  const GEMINI_CHAIN = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const OPENROUTER = 'https://openrouter.ai';
+  const OR_CALLBACK = `${ORIGIN}/my/?uu_or=1`;
 
   const PROVIDERS = {
     gemini: { name: 'Gemini', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'Безкоштовний ключ: aistudio.google.com/apikey', fallbackModel: 'gemini-3.5-flash' },
     openai: { name: 'ChatGPT', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'Платно за запити: platform.openai.com/api-keys', fallbackModel: 'gpt-6-luna' },
-    anthropic: { name: 'Claude', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'Платно за запити: console.anthropic.com/settings/keys', fallbackModel: 'claude-sonnet-5-5' }
+    anthropic: { name: 'Claude', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'Платно за запити: console.anthropic.com/settings/keys', fallbackModel: 'claude-sonnet-5-5' },
+    google: { name: 'Gemini · Google', oauth: true, fallbackModel: GEMINI_CHAIN[0] },
+    openrouter: { name: 'OpenRouter', keyUrl: `${OPENROUTER}/settings/keys`, keyHint: 'Вхід в 1 клік або ключ з openrouter.ai/settings/keys. Моделі з «:free» — безкоштовні.', fallbackModel: 'openrouter/auto' },
+    compat: { name: 'Інший API', keyHint: 'Будь-який OpenAI-сумісний сервер: адреса, ключ, модель.', fallbackModel: '' }
+  };
+  // Пресети для «Іншого API» (усі — OpenAI-сумісний /chat/completions)
+  const COMPAT_PRESETS = {
+    groq: { name: 'Groq', base: 'https://api.groq.com/openai/v1', keyUrl: 'https://console.groq.com/keys', model: 'llama-3.3-70b-versatile' },
+    mistral: { name: 'Mistral', base: 'https://api.mistral.ai/v1', keyUrl: 'https://console.mistral.ai/api-keys', model: 'mistral-small-latest' },
+    deepseek: { name: 'DeepSeek', base: 'https://api.deepseek.com', keyUrl: 'https://platform.deepseek.com/api_keys', model: 'deepseek-chat' },
+    custom: { name: 'Свій URL', base: '', keyUrl: '', model: '' }
   };
 
   const SYSTEM = `Ти — навчальний помічник студента Університету «Україна» на порталі дистанційного навчання vo.uu.edu.ua (Moodle), вбудований у розширення UU Smart Helper.
@@ -3316,8 +3396,9 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   };
 
   const gemini = {
+    auth: (key) => ({ 'x-goog-api-key': key }),
     async models(key) {
-      const j = await json(await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } }));
+      const j = await json(await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: this.auth(key) }));
       return (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent') && /^models\/gemini-/.test(m.name) && !/(tts|image|audio|live|embedding|robotics|omni)/.test(m.name))
         .map((m) => m.name.replace('models/', ''));
     },
@@ -3333,18 +3414,18 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     },
     async send({ key, model, history }) {
       const body = {
-        ...(/gemini-3/.test(model) && !gemini.noThinkCfg ? { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : {}),
+        ...(/gemini-3/.test(model) && !this.noThinkCfg ? { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : {}),
         systemInstruction: { parts: [{ text: sys() }] },
-        contents: gemini.convert(history),
+        contents: this.convert(history),
         tools: [{ functionDeclarations: TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: Object.keys(t.parameters.properties).length ? t.parameters : undefined })) }]
       };
       const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { signal: aiSignal(),
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...this.auth(key) }, body: JSON.stringify(body)
       });
       let res = await call();
       if (res.status === 400 && body.generationConfig) {
         // модель не знає thinkingLevel — без нього
-        gemini.noThinkCfg = true; delete body.generationConfig; res = await call();
+        this.noThinkCfg = true; delete body.generationConfig; res = await call();
       }
       const j = await json(res);
       const content = j.candidates?.[0]?.content || { role: 'model', parts: [] };
@@ -3428,7 +3509,97 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
       };
     }
   };
-  const API = { gemini, openai, anthropic };
+  // Gemini через вхід Google: той самий офіційний endpoint, токен OAuth у заголовку Authorization
+  const google = {
+    ...gemini,
+    auth: (token) => ({ Authorization: `Bearer ${token}`, ...(GOOGLE_PROJECT_ID ? { 'x-goog-user-project': GOOGLE_PROJECT_ID } : {}) })
+  };
+
+  /* Універсальний драйвер OpenAI-сумісного API (/chat/completions): OpenRouter, Groq, Mistral, DeepSeek, свій URL */
+  function chatApi(id, opts) {
+    const d = {
+      headers: (key) => ({ 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(opts.headers || {}) }),
+      async models(key) {
+        const res = await fetch(`${opts.base()}/models`, { headers: d.headers(key) });
+        const j = await json(res);
+        return opts.listModels ? opts.listModels(j) : (j.data || []).map((m) => m.id).filter(Boolean);
+      },
+      pickDefault: opts.pickDefault || ((list) => list[0]),
+      filePart(f) {
+        const url = `data:${f.mime};base64,${f.b64}`;
+        if (f.mime.startsWith('image/')) return { type: 'image_url', image_url: { url } };
+        if (opts.files && f.mime === 'application/pdf') return { type: 'file', file: { filename: f.name, file_data: url } };
+        return null;
+      },
+      userContent(text, files) {
+        const parts = [];
+        const skipped = [];
+        for (const f of (files || []).filter((x) => x.b64)) { const p = d.filePart(f); p ? parts.push(p) : skipped.push(f.name); }
+        const t = (text || ' ') + (skipped.length ? `\n\n(Файли ${skipped.join(', ')} цей ШІ прочитати не може — лише текст і зображення.)` : '');
+        return parts.length ? [...parts, { type: 'text', text: t }] : t;
+      },
+      convert(history) {
+        const out = [{ role: 'system', content: sys() }];
+        for (const m of history) {
+          if (m.role === 'user') out.push({ role: 'user', content: d.userContent(m.text, m.files) });
+          else if (m.role === 'assistant') out.push(m.raw?.provider === id ? m.raw.data : { role: 'assistant', content: m.text || ' ' });
+          else if (m.role === 'tool') {
+            for (const r of m.results) out.push({ role: 'tool', tool_call_id: r.id, content: r.text });
+            if ((m.files || []).some((f) => f.b64)) out.push({ role: 'user', content: d.userContent('Вкладення з порталу (результат інструмента).', m.files) });
+          }
+        }
+        return out;
+      },
+      async send({ key, model, history }) {
+        if (!model) throw new Error('Вкажіть модель у налаштуваннях (⚙).');
+        const body = {
+          model,
+          messages: d.convert(history),
+          tools: TOOLS.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })),
+          ...(opts.extraBody ? opts.extraBody(model) : {})
+        };
+        const j = await json(await fetch(`${opts.base()}/chat/completions`, { signal: aiSignal(), method: 'POST', headers: d.headers(key), body: JSON.stringify(body) }));
+        const ch = j.choices?.[0];
+        const apiErr = j.error || ch?.error;
+        if (apiErr) {
+          const code = Number(apiErr.code) || 500;
+          const err = new Error(`${code}: ${apiErr.message || 'помилка сервера ШІ'}`);
+          err.status = code;
+          throw err;
+        }
+        const msg = ch?.message || {};
+        const text = typeof msg.content === 'string' ? msg.content : (msg.content || []).map((c) => c.text || '').join('');
+        const tc = msg.tool_calls || [];
+        return {
+          text,
+          calls: tc.map((c, i) => { let a = {}; try { a = JSON.parse(c.function?.arguments || '{}'); } catch (_) {} return { id: c.id || `c${i}`, name: c.function?.name, args: a }; }),
+          raw: { provider: id, data: { role: 'assistant', content: text || '', ...(tc.length ? { tool_calls: tc.map((c, i) => ({ id: c.id || `c${i}`, type: 'function', function: { name: c.function?.name, arguments: c.function?.arguments || '{}' } })) } : {}) } }
+        };
+      }
+    };
+    return d;
+  }
+
+  const isFree = (m) => /:free$/.test(m);
+  const openrouter = chatApi('openrouter', {
+    base: () => `${OPENROUTER}/api/v1`,
+    files: true,
+    headers: { 'HTTP-Referer': 'https://github.com/Oshchepkov23/uu-smart-helper', 'X-Title': 'UU Smart Helper' },
+    // лише моделі, що вміють викликати інструменти (читати курси); безкоштовні — першими
+    listModels: (j) => (j.data || []).filter((m) => (m.supported_parameters || []).includes('tools')).map((m) => m.id)
+      .sort((a, b) => (isFree(b) - isFree(a)) || a.localeCompare(b)),
+    pickDefault: (list) => list.find((m) => isFree(m) && /(gemini|deepseek|qwen|llama|mistral)/.test(m)) || list.find(isFree) || list[0],
+    // офіційний фоллбек OpenRouter: при 429/503 сервер сам переходить на наступну модель зі списку
+    extraBody: (model) => {
+      const free = (st.cfg.modelLists?.openrouter || []).filter((m) => isFree(m) && m !== model).slice(0, 2);
+      return free.length ? { models: [model, ...free] } : {};
+    }
+  });
+  const compat = chatApi('compat', {
+    base: () => String(st.cfg.compat?.base || '').replace(/\/+$/, '')
+  });
+
+  const API = { gemini, openai, anthropic, google, openrouter, compat };
 
   /* ---------- Стан і чати ---------- */
   const st = { open: false, busy: false, chat: null, cfg: null, stopFlag: false, pending: [] };
@@ -3438,7 +3609,127 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     st.cfg = await S.get('aiCfg', { provider: 'gemini', keys: {}, models: {} });
     st.cfg.keys = st.cfg.keys || {};
     st.cfg.models = st.cfg.models || {};
+    if (!PROVIDERS[st.cfg.provider]) st.cfg.provider = 'gemini';
     return st.cfg;
+  }
+  const hasAuth = (p = st.cfg.provider) => !!st.cfg.keys[p] && (p !== 'compat' || !!st.cfg.compat?.base);
+
+  /* ===== Вхід через Google (Google Identity Services, OAuth 2.0 token flow) =====
+   * Бібліотека Google працює в контексті сторінки vo.uu.edu.ua (shared/gis-bridge.js),
+   * розмова з нею — через події DOM. Токен живе ~1 год і тихо оновлюється. */
+  let gisSeq = 0;
+  const gisReady = () => document.documentElement.dataset.uuGis === 'ready';
+  function gisCall(op, extra = {}, timeout = 300000) {
+    return new Promise((resolve, reject) => {
+      const id = `g${Date.now().toString(36)}${++gisSeq}`;
+      const done = (fn, v) => { document.removeEventListener('uu-gis-response', on); clearTimeout(t); fn(v); };
+      const on = (e) => {
+        let r;
+        try { r = JSON.parse(e.detail); } catch (_) { return; }
+        if (r.id !== id) return;
+        if (r.error) done(reject, Object.assign(new Error(r.error_description || r.error), { code: r.error }));
+        else done(resolve, r);
+      };
+      const t = setTimeout(() => done(reject, Object.assign(new Error('Google не відповів'), { code: 'timeout' })), timeout);
+      document.addEventListener('uu-gis-response', on);
+      // синхронно — щоб вікно входу відкрилось у межах натискання кнопки
+      document.dispatchEvent(new CustomEvent('uu-gis-request', { detail: JSON.stringify({ id, op, ...extra }) }));
+    });
+  }
+  let gisLoading = null;
+  function gisPreload() {
+    if (!GOOGLE_CLIENT_ID) return Promise.resolve(false);
+    if (gisReady()) return Promise.resolve(true);
+    if (gisLoading) return gisLoading;
+    gisLoading = (async () => {
+      if (!document.documentElement.dataset.uuGisBridge && browser.runtime?.id !== 'uu-userscript') {
+        const s = document.createElement('script');
+        s.src = browser.runtime.getURL('shared/gis-bridge.js');
+        (document.head || document.documentElement).append(s);
+      }
+      for (let i = 0; i < 100 && !document.documentElement.dataset.uuGisBridge; i++) await new Promise((r) => setTimeout(r, 50));
+      await gisCall('load', {}, 20000);
+      return true;
+    })().catch(() => { gisLoading = null; return false; });
+    return gisLoading;
+  }
+  async function saveGoogleToken(r) {
+    st.cfg.keys.google = r.access_token;
+    const g = st.cfg.google = { ...(st.cfg.google || {}), exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
+    try {
+      const u = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${r.access_token}` } })).json();
+      Object.assign(g, { name: u.name || u.email || '', email: u.email || '', picture: u.picture || '' });
+    } catch (_) {}
+    if (!st.cfg.models.google) st.cfg.models.google = GEMINI_CHAIN[0];
+    await saveCfg();
+  }
+  // Викликати прямо з обробника натискання (без await перед ним)
+  function googleLogin(prompt = 'consent') {
+    if (!GOOGLE_CLIENT_ID) return Promise.reject(new Error('Вхід через Google ще не налаштований автором розширення (порожній GOOGLE_CLIENT_ID). Скористайтесь ключем Gemini або OpenRouter.'));
+    if (!gisReady()) { gisPreload(); return Promise.reject(new Error('Завантажую вхід Google… натисніть кнопку ще раз за секунду.')); }
+    return gisCall('token', { clientId: GOOGLE_CLIENT_ID, scope: GOOGLE_SCOPES, prompt, hint: st.cfg.google?.email || '' }).then(saveGoogleToken);
+  }
+  // Тихе оновлення токена (prompt: '') — без питань, якщо доступ уже надано
+  async function googleRefresh() {
+    if (!GOOGLE_CLIENT_ID || !(await gisPreload())) return false;
+    try {
+      await saveGoogleToken(await gisCall('token', { clientId: GOOGLE_CLIENT_ID, scope: GOOGLE_SCOPES, prompt: '', hint: st.cfg.google?.email || '' }, 25000));
+      return true;
+    } catch (_) { return false; }
+  }
+  async function googleLogout() {
+    const t = st.cfg.keys.google;
+    delete st.cfg.keys.google; delete st.cfg.google;
+    await saveCfg();
+    if (t && gisReady()) gisCall('revoke', { token: t }, 10000).catch(() => {});
+  }
+
+  /* ===== OpenRouter: офіційний OAuth PKCE — персональний ключ без ручного копіювання ===== */
+  const b64url = (buf) => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  async function openrouterConnect() {
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+    await S.set('aiOrPkce', { verifier, state, at: Date.now(), back: location.href });
+    const q = new URLSearchParams({ callback_url: OR_CALLBACK, code_challenge: challenge, code_challenge_method: 'S256', state, key_label: 'UU Smart Helper' });
+    location.href = `${OPENROUTER}/auth?${q}`;
+  }
+  async function openrouterFinish() {
+    const q = new URLSearchParams(location.search);
+    if (!q.get('uu_or')) return false;
+    const code = q.get('code');
+    const state = q.get('state');
+    const url = new URL(location.href);
+    ['uu_or', 'code', 'state'].forEach((k) => url.searchParams.delete(k));
+    history.replaceState(history.state, '', url.href); // код не лишаємо в адресі
+    const pk = await S.get('aiOrPkce', null);
+    await S.set('aiOrPkce', null);
+    if (!code) { UUH.toast('Підключення OpenRouter скасовано.', 'warn'); return false; }
+    if (!pk || pk.state !== state || Date.now() - pk.at > 15 * 60 * 1000) { UUH.toast('Підключення OpenRouter застаріло — натисніть кнопку ще раз.', 'warn', 6000); return false; }
+    try {
+      const j = await json(await fetch(`${OPENROUTER}/api/v1/auth/keys`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, code_verifier: pk.verifier, code_challenge_method: 'S256' })
+      }));
+      if (!j?.key) throw new Error('OpenRouter не видав ключ');
+      st.cfg.keys.openrouter = j.key;
+      st.cfg.provider = 'openrouter';
+      try {
+        const list = await openrouter.models(j.key);
+        st.cfg.modelLists = { ...(st.cfg.modelLists || {}), openrouter: list };
+        st.cfg.models.openrouter = openrouter.pickDefault(list) || PROVIDERS.openrouter.fallbackModel;
+      } catch (_) {}
+      await saveCfg();
+      UUH.toast('✅ OpenRouter підключено: ChatGPT, Claude, Gemini та безкоштовні моделі — у меню ⚙.', 'ok', 7000);
+      if (pk.back && pk.back !== location.href && pk.back.startsWith(ORIGIN)) {
+        await S.set('aiOpenOnce', Date.now());
+        location.replace(pk.back);
+      }
+      return true;
+    } catch (e) {
+      UUH.toast(`Не вдалося підключити OpenRouter: ${e.message}`, 'warn', 8000);
+      return false;
+    }
   }
   const saveCfg = () => S.set('aiCfg', st.cfg);
 
@@ -3456,9 +3747,13 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   async function converseRaw(userText, files) {
     const cfg = st.cfg;
     const provider = st.chat.provider = cfg.provider;
+    if (provider === 'google' && cfg.keys.google && Date.now() > (cfg.google?.exp || 0) - 60000) await googleRefresh();
     const key = cfg.keys[provider];
-    if (!key) { openSettings(); throw new Error(`Вставте ключ ${PROVIDERS[provider].name} у налаштуваннях (⚙).`); }
-    const model = st.chat.model = cfg.models[provider] || PROVIDERS[provider].fallbackModel;
+    if (!hasAuth(provider)) {
+      openSettings();
+      throw new Error(provider === 'google' ? 'Увійдіть через Google у налаштуваннях (⚙).' : `Підключіть ${PROVIDERS[provider].name} у налаштуваннях (⚙).`);
+    }
+    const model = st.chat.model = cfg.models[provider] || (provider === 'compat' ? cfg.compat?.model : '') || PROVIDERS[provider].fallbackModel;
     if (st.chat.title === 'Новий чат') st.chat.title = userText.slice(0, 60) || 'Чат';
     st.chat.messages.push({ role: 'user', text: userText, files });
     render();
@@ -3493,6 +3788,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     const delays = [2000, 5000, 10000];
     let cur = model;
     const tried = new Set([cur]);
+    let refreshed = false;
     for (let attempt = 0; ; attempt++) {
       try {
         const r = await API[provider].send({ key, model: cur, history });
@@ -3504,6 +3800,16 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
         return r;
       } catch (e) {
         if (st.stopFlag || !e.status) throw e;
+        if (provider === 'google' && e.status === 401 && !refreshed) {
+          // токен прострочився — тихо оновлюємо й повторюємо
+          refreshed = true;
+          st.note = 'Оновлюю вхід Google…'; render();
+          if (await googleRefresh()) { key = st.cfg.keys.google; attempt--; continue; }
+          throw Object.assign(new Error('Вхід Google закінчився — натисніть «Увійти через Google» у ⚙.'), { status: 401 });
+        }
+        if (provider === 'google' && e.status === 403) {
+          throw Object.assign(new Error('Google не дозволив цьому акаунту використовувати Gemini API (403). Так буває з навчальними акаунтами Google Workspace — адміністратор університету вимкнув доступ.'), { status: 403, googleBlocked: true });
+        }
         const busy = [500, 502, 503, 504].includes(e.status);
         if (busy && attempt < delays.length) {
           st.note = `Сервер ${PROVIDERS[provider].name} перевантажений — повторюю (${attempt + 1})…`; render();
@@ -3511,13 +3817,18 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
           continue;
         }
         if (busy || e.status === 429) {
-          if (!st.cfg.modelLists?.[provider]) {
+          if (!st.cfg.modelLists?.[provider] && provider !== 'compat') {
             try { st.cfg.modelLists = { ...(st.cfg.modelLists || {}), [provider]: await API[provider].models(key) }; saveCfg(); } catch (_) {}
           }
-          const list = (st.cfg.modelLists?.[provider] || []).filter((m) => !tried.has(m) && !/(preview|exp|thinking|pro)/.test(m));
-          const alt = provider === 'gemini'
-            ? list.find((m) => /flash-lite$/.test(m)) || list.find((m) => /flash$/.test(m)) || list[0]
-            : provider === 'openai' ? list.find((m) => /luna|mini/.test(m)) : list.find((m) => /haiku|sonnet/.test(m));
+          const all = st.cfg.modelLists?.[provider] || [];
+          const list = all.filter((m) => !tried.has(m) && !/(preview|exp|thinking|pro)/.test(m));
+          const alt = provider === 'google'
+            ? GEMINI_CHAIN.find((m) => !tried.has(m) && (!all.length || all.includes(m))) || list.find((m) => /flash/.test(m))
+            : provider === 'gemini'
+              ? list.find((m) => /flash-lite$/.test(m)) || list.find((m) => /flash$/.test(m)) || list[0]
+              : provider === 'openrouter' ? all.find((m) => isFree(m) && !tried.has(m))
+                : provider === 'openai' ? list.find((m) => /luna|mini/.test(m))
+                  : provider === 'anthropic' ? list.find((m) => /haiku|sonnet/.test(m)) : null;
           if (alt && tried.size < 5) {
             tried.add(alt);
             st.chat.messages.push({ role: 'note', text: `Модель ${cur} зараз перевантажена — відповідає ${alt}.` });
@@ -3588,9 +3899,17 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   }
 
   function renderHead() {
-    ui.provSel.value = st.cfg.provider;
-    const m = st.cfg.models[st.cfg.provider] || PROVIDERS[st.cfg.provider].fallbackModel;
-    ui.model.textContent = st.cfg.keys[st.cfg.provider] ? m : 'немає ключа';
+    const p = st.cfg.provider;
+    ui.provSel.value = p;
+    const m = st.cfg.models[p] || (p === 'compat' ? st.cfg.compat?.model : '') || PROVIDERS[p].fallbackModel;
+    ui.model.textContent = '';
+    if (p === 'google' && hasAuth('google')) {
+      const g = st.cfg.google || {};
+      if (g.picture) ui.model.append(el('img', { class: 'uu-ai__ava', src: g.picture, alt: '', referrerpolicy: 'no-referrer' }));
+      ui.model.append(`${g.name || g.email || 'Google'} · ${m}`);
+    } else {
+      ui.model.append(hasAuth(p) ? m : p === 'google' ? 'не ввійшли' : 'не підключено');
+    }
   }
 
   function msgActions(text) {
@@ -3613,7 +3932,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     ui.list.textContent = '';
     const msgs = st.chat?.messages || [];
     if (!msgs.length) {
-      const hasKey = !!st.cfg.keys[st.cfg.provider];
+      const hasKey = hasAuth();
       ui.list.append(el('div', { class: 'uu-ai__hello' }, hasKey ? [
         el('h4', {}, 'Що вмію'),
         el('ul', { class: 'uu-ai__tips' }, [
@@ -3625,7 +3944,14 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
         el('p', { class: 'uu-ai__muted' }, 'Відкриваю лише те, що ви назвали; кожен крок видно тут. Здаєте роботу ви самі.')
       ] : [
         el('h4', {}, 'Як почати — оберіть один спосіб:'),
-        el('button', { type: 'button', class: 'uu-ai__big', onclick: openSettings }, [el('b', {}, '🔑 Підключити Gemini безкоштовно'), el('span', {}, 'Вхід через Google, 1 хвилина. Помічник сам читає курси й завдання.')]),
+        GOOGLE_CLIENT_ID ? el('button', { type: 'button', class: 'uu-ai__big', onclick: () => {
+          if (!gisReady()) return showProvider('google');
+          // одразу вікно Google, без зайвих кроків
+          googleLogin('consent').then(async () => { st.cfg.provider = 'google'; await saveCfg(); if (st.chat?.messages.length) { await saveChat(); st.chat = newChat(st.cfg); } render(); },
+            (e) => { if (e.code !== 'popup_closed') UUH.toast(e.message, 'warn', 6000); });
+        } }, [el('b', {}, 'G  Увійти через Google (Gemini)'), el('span', {}, 'Один клік, без ключів. Помічник сам читає курси й завдання.')]) : null,
+        el('button', { type: 'button', class: 'uu-ai__big', onclick: () => openrouterConnect() }, [el('b', {}, '⚡ Підключити Claude / ChatGPT в 1 клік'), el('span', {}, 'Через OpenRouter: вхід, «Authorize» — і всі моделі тут. Є безкоштовні.')]),
+        el('button', { type: 'button', class: 'uu-ai__big', onclick: () => showProvider('gemini') }, [el('b', {}, '🔑 Gemini безкоштовно за ключем'), el('span', {}, 'Ключ з Google AI Studio, 1 хвилина.')]),
         el('button', { type: 'button', class: 'uu-ai__big', onclick: openAccountMenu }, [el('b', {}, '↗ Використати мій акаунт ChatGPT / Gemini / Claude'), el('span', {}, 'Без ключа: завдання з цієї сторінки відкриється у вашому ШІ.')]),
         el('p', { class: 'uu-ai__muted' }, '«Відкрий …» (наприклад «відкрий вища математика тест 2») працює одразу, без ключа.')
       ]));
@@ -3641,6 +3967,15 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
             el('button', { type: 'button', onclick: () => { ui.input.value = m.text; send(); } }, '🔁 Спробувати ще раз'),
             el('button', { type: 'button', onclick: () => { ui.input.value = m.text; openAccountMenu(); } }, '↗ Відкрити у моєму акаунті'),
             el('button', { type: 'button', onclick: openSettings }, '⚙ Інша модель / інший ШІ')
+          ])
+        ]));
+      } else if (m.role === 'gblock') {
+        ui.list.append(el('div', { class: 'uu-ai__msg uu-ai__msg--ai' }, [
+          el('p', {}, 'Навчальний акаунт не підходить. Що можна зробити:'),
+          el('div', { class: 'uu-ai__acts' }, [
+            el('button', { type: 'button', onclick: () => googleLogin('select_account').then(() => { ui.input.value = m.text; send(); }, (er) => UUH.toast(er.message, 'warn', 6000)) }, 'G Увійти через особистий @gmail.com'),
+            el('button', { type: 'button', onclick: () => { ui.input.value = m.text; openAccountMenu(); } }, '↗ Відкрити в моєму акаунті'),
+            el('button', { type: 'button', onclick: () => showProvider('openrouter') }, '⚡ Інший ШІ')
           ])
         ]));
       } else if (m.role === 'note') {
@@ -3662,7 +3997,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     }
     if (st.busy) {
       const sec = Math.round((Date.now() - st.busySince) / 1000);
-      ui.list.append(el('div', { class: 'uu-ai__step uu-ai__thinking' }, [st.note || `${PROVIDERS[st.cfg.provider].name} думає… ${sec} с`, el('button', { type: 'button', class: 'uu-ai__stop', onclick: () => { st.stopFlag = true; try { aborter?.abort(new Error('stop')); } catch (_) {} } }, 'Зупинити')]));
+      ui.list.append(el('div', { class: 'uu-ai__step uu-ai__thinking' }, [st.note || `${PROVIDERS[st.cfg.provider]?.name || 'ШІ'} думає… ${sec} с`, el('button', { type: 'button', class: 'uu-ai__stop', onclick: () => { st.stopFlag = true; try { aborter?.abort(new Error('stop')); } catch (_) {} } }, 'Зупинити')]));
     }
     ui.list.scrollTop = ui.list.scrollHeight;
     ui.sendBtn.disabled = st.busy;
@@ -3672,7 +4007,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   async function send() {
     const text = ui.input.value.trim();
     if (!text || st.busy) return;
-    if (!st.cfg.keys[st.cfg.provider] && text.length > 200) {
+    if (!hasAuth() && text.length > 200) {
       // без ключа: вставлену відповідь із вашого ШІ просто оформлюємо у файл
       ui.input.value = '';
       st.chat.messages.push({ role: 'assistant', text });
@@ -3703,10 +4038,10 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
         if (st.chat.title === 'Новий чат') st.chat.title = text.slice(0, 60);
         st.chat.messages.push({ role: 'user', text });
         // є ще й прохання допомогти — продовжимо вже на відкритій сторінці
-        if (HELP_RE.test(text) && st.cfg.keys[st.cfg.provider]) st.chat.pendingAsk = `(Сторінку «${openTarget.title}» уже відкрито — прочитай її через read_current_page.) ${text}`;
+        if (HELP_RE.test(text) && hasAuth()) st.chat.pendingAsk = `(Сторінку «${openTarget.title}» уже відкрито — прочитай її через read_current_page.) ${text}`;
         return navigateTo(openTarget);
       }
-      if (openTarget?.notFound && !st.cfg.keys[st.cfg.provider]) {
+      if (openTarget?.notFound && !hasAuth()) {
         st.chat.messages.push({ role: 'user', text }, { role: 'assistant', text: 'Не знайшов такого курсу серед ваших. Напишіть назву точніше (як у «Мої курси»).' });
         await saveChat(); return render();
       }
@@ -3722,7 +4057,8 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     } catch (e) {
       const m = st.stopFlag ? 'Зупинено.' : /timeout|abort/i.test(String(e?.message || e)) ? 'ШІ не відповів за 3 хвилини. Спробуйте ще раз або оберіть іншу модель (⚙).' : /Failed to fetch|NetworkError|Load failed/i.test(String(e?.message)) ? 'Немає зв’язку з ШІ (перевірте інтернет).' : e.message;
       st.chat.messages.push({ role: 'assistant', text: `⚠️ ${m}` });
-      if (!st.stopFlag && (e.status >= 500 || e.status === 429 || /timeout/i.test(String(e.message)))) st.chat.messages.push({ role: 'fail', text });
+      if (e.googleBlocked) st.chat.messages.push({ role: 'gblock', text });
+      else if (!st.stopFlag && (e.status >= 500 || e.status === 429 || /timeout/i.test(String(e.message)))) st.chat.messages.push({ role: 'fail', text });
       saveChat();
     } finally {
       clearInterval(tick);
@@ -3912,69 +4248,176 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
 
   /* ---------- Налаштування ---------- */
 
+  async function showProvider(p) {
+    st.cfg.provider = p; await saveCfg();
+    if (st.chat?.messages.length && st.chat.provider !== p) { await saveChat(); st.chat = newChat(st.cfg); }
+    if (!st.open) toggle();
+    ui.settings.hidden = true; openSettings(); render();
+  }
+
   function openSettings() {
-    ui.history.hidden = true;
+    ui.history.hidden = true; ui.acc.hidden = true;
     ui.settings.hidden = !ui.settings.hidden;
     if (ui.settings.hidden) return;
     ui.settings.textContent = '';
+    const add = (...nodes) => ui.settings.append(...nodes.filter(Boolean));
     const p = st.cfg.provider;
     const info = PROVIDERS[p];
-    const keyIn = el('input', { type: 'password', class: 'uu-ai__key', placeholder: `API-ключ ${info.name}`, value: st.cfg.keys[p] || '', autocomplete: 'off' });
-    const modelSel = el('select', { class: 'uu-ai__msel', 'aria-label': 'Модель' }, [el('option', { value: st.cfg.models[p] || info.fallbackModel }, st.cfg.models[p] || info.fallbackModel)]);
-    const status = el('p', { class: 'uu-ai__muted' }, info.keyHint);
-    const pasteBtn = el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => {
-      try {
-        const t = (await navigator.clipboard.readText()).trim();
-        if (!t) throw new Error('empty');
-        keyIn.value = t; pasteBtn.classList.remove('uu-ai__pulse'); check();
-      } catch (_) { status.textContent = 'Утримуйте поле вище → «Вставити», потім «Зберегти й перевірити».'; keyIn.focus(); }
-    } }, '📋 Вставити ключ');
-    const check = async () => {
-      const key = keyIn.value.trim();
+    const status = el('p', { class: 'uu-ai__muted', 'aria-live': 'polite' }, info.keyHint || '');
+    const modelSel = el('select', { class: 'uu-ai__msel', 'aria-label': 'Модель' });
+    const fillModels = (list, cur) => {
+      modelSel.textContent = '';
+      for (const m of list.length ? list : [cur]) if (m) modelSel.append(el('option', { value: m, selected: m === cur }, isFree(m) ? `${m}  · безкоштовно` : m));
+    };
+    const curModel = st.cfg.models[p] || (p === 'compat' ? st.cfg.compat?.model : '') || info.fallbackModel;
+    fillModels(st.cfg.modelLists?.[p] || [], curModel);
+    modelSel.addEventListener('change', async () => { st.cfg.models[p] = modelSel.value; await saveCfg(); renderHead(); });
+    const modelRow = el('label', { class: 'uu-ai__muted' }, ['Модель: ', modelSel]);
+    const where = el('p', { class: 'uu-ai__muted' }, browser.runtime?.id === 'uu-userscript'
+      ? 'Доступ зберігається на цьому пристрої (у пам’яті сайту порталу). Не підключайте свій акаунт на чужих пристроях.'
+      : 'Доступ зберігається лише в цьому браузері (сховище розширення) і надсилається тільки до обраного ШІ.');
+
+    // перевірка ключа/токена та список моделей
+    const check = async (key) => {
       if (!key) return;
-      status.textContent = 'Перевіряю ключ…';
+      status.textContent = 'Перевіряю…';
       try {
         const list = await API[p].models(key);
-        modelSel.textContent = '';
-        const def = st.cfg.models[p] && list.includes(st.cfg.models[p]) ? st.cfg.models[p] : API[p].pickDefault(list) || info.fallbackModel;
-        for (const m of list.length ? list : [def]) modelSel.append(el('option', { value: m, selected: m === def }, m));
+        const def = st.cfg.models[p] && list.includes(st.cfg.models[p]) ? st.cfg.models[p]
+          : p === 'google' ? (GEMINI_CHAIN.find((m) => list.includes(m)) || API[p].pickDefault(list) || info.fallbackModel)
+            : p === 'compat' ? (st.cfg.compat?.model && list.includes(st.cfg.compat.model) ? st.cfg.compat.model : list[0] || st.cfg.compat?.model)
+              : API[p].pickDefault(list) || info.fallbackModel;
+        fillModels(list, def);
         st.cfg.keys[p] = key;
         st.cfg.models[p] = def;
         st.cfg.modelLists = { ...(st.cfg.modelLists || {}), [p]: list };
         await saveCfg();
-        status.textContent = `✅ Ключ працює. Моделей: ${list.length}.`;
+        status.textContent = `✅ Працює. Моделей: ${list.length}${p === 'openrouter' ? `, безкоштовних: ${list.filter(isFree).length}` : ''}.`;
         renderHead(); render();
       } catch (e) {
-        status.textContent = `❌ ${e.message}`;
+        status.textContent = /Failed to fetch|NetworkError|Load failed/i.test(e.message)
+          ? '❌ Сервер не відповів або не дозволяє запити з браузера (CORS). Перевірте адресу.'
+          : `❌ ${e.message}`;
       }
     };
-    modelSel.addEventListener('change', async () => { st.cfg.models[p] = modelSel.value; await saveCfg(); renderHead(); });
-    ui.settings.append(
+    // поле ключа + «Вставити» + «Зберегти» (для ключових провайдерів)
+    const keyBlock = (placeholder) => {
+      const keyIn = el('input', { type: 'password', class: 'uu-ai__key', placeholder, value: st.cfg.keys[p] || '', autocomplete: 'off' });
+      const pasteBtn = el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => {
+        try {
+          const t = (await navigator.clipboard.readText()).trim();
+          if (!t) throw new Error('empty');
+          keyIn.value = t; pasteBtn.classList.remove('uu-ai__pulse'); check(t);
+        } catch (_) { status.textContent = 'Утримуйте поле вище → «Вставити», потім «Зберегти й перевірити».'; keyIn.focus(); }
+      } }, '📋 Вставити ключ');
+      return { keyIn, pasteBtn, nodes: [keyIn, pasteBtn, el('div', { class: 'uu-ai__row' }, [
+        el('button', { type: 'button', class: 'uu-ai__btn', onclick: () => check(keyIn.value.trim()) }, 'Зберегти й перевірити'),
+        el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => { delete st.cfg.keys[p]; await saveCfg(); keyIn.value = ''; status.textContent = 'Ключ видалено.'; renderHead(); render(); } }, 'Видалити ключ')
+      ])] };
+    };
+
+    if (p === 'google') {
+      gisPreload();
+      const g = st.cfg.google || {};
+      const signed = hasAuth('google');
+      add(
+        el('h4', {}, 'Gemini — вхід через Google'),
+        signed ? el('div', { class: 'uu-ai__who' }, [
+          g.picture ? el('img', { class: 'uu-ai__ava uu-ai__ava--big', src: g.picture, alt: '', referrerpolicy: 'no-referrer' }) : null,
+          el('div', {}, [el('b', {}, g.name || 'Google-акаунт'), el('div', { class: 'uu-ai__muted' }, g.email || '')])
+        ]) : el('p', { class: 'uu-ai__muted' }, 'Відкриється офіційне вікно Google: оберіть акаунт і дозвольте доступ до Gemini API. Ключі копіювати не потрібно.'),
+        !GOOGLE_CLIENT_ID ? el('p', { class: 'uu-ai__err' }, 'У цій версії вхід через Google ще не налаштований. Скористайтесь «Gemini (ключ)» або OpenRouter у списку зверху.') : null,
+        el('div', { class: 'uu-ai__row' }, [
+          el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--google', disabled: !GOOGLE_CLIENT_ID, onclick: () => {
+            status.textContent = 'Чекаю підтвердження у вікні Google…';
+            googleLogin(signed ? 'select_account' : 'consent').then(() => { ui.settings.hidden = true; openSettings(); render(); },
+              (e) => { status.textContent = e.code === 'popup_closed' ? 'Вікно Google закрито.' : `❌ ${e.message}`; });
+          } }, signed ? 'Змінити акаунт' : 'Увійти через Google'),
+          signed ? el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => { await googleLogout(); ui.settings.hidden = true; openSettings(); render(); } }, 'Вийти') : null
+        ]),
+        signed ? modelRow : null,
+        status,
+        el('p', { class: 'uu-ai__muted' }, 'Навчальний акаунт @uu.edu.ua може бути заблокований адміністратором — тоді увійдіть особистим @gmail.com.'),
+        where
+      );
+      if (signed) check(st.cfg.keys.google);
+      return;
+    }
+
+    if (p === 'openrouter') {
+      const kb = keyBlock('Ключ OpenRouter (sk-or-…)');
+      add(
+        el('h4', {}, 'OpenRouter — ChatGPT, Claude, Gemini, DeepSeek та інші'),
+        el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--big', onclick: () => { status.textContent = 'Переходжу на OpenRouter…'; openrouterConnect().catch((e) => { status.textContent = `❌ ${e.message}`; }); } },
+          hasAuth('openrouter') ? '⚡ Підключити заново' : '⚡ Підключити Claude / ChatGPT в 1 клік'),
+        el('p', { class: 'uu-ai__muted' }, 'Увійдіть на openrouter.ai (можна через Google) і натисніть «Authorize» — ключ створиться й збережеться сам. Моделі з позначкою «безкоштовно» працюють без оплати (з денним лімітом).'),
+        hasAuth('openrouter') ? modelRow : null,
+        status,
+        el('details', {}, [el('summary', {}, 'Або вставити ключ вручну'), ...kb.nodes]),
+        where
+      );
+      if (hasAuth('openrouter')) check(st.cfg.keys.openrouter);
+      return;
+    }
+
+    if (p === 'compat') {
+      const c = st.cfg.compat || (st.cfg.compat = { preset: 'groq', base: COMPAT_PRESETS.groq.base, model: COMPAT_PRESETS.groq.model });
+      const baseIn = el('input', { type: 'url', class: 'uu-ai__key', placeholder: 'https://…/v1', value: c.base || '' });
+      const modelIn = el('input', { type: 'text', class: 'uu-ai__key', placeholder: 'назва моделі', value: st.cfg.models.compat || c.model || '' });
+      const keyLink = el('a', { target: '_blank', rel: 'noopener' });
+      const showLink = () => { const u = COMPAT_PRESETS[c.preset]?.keyUrl; keyLink.hidden = !u; if (u) { keyLink.href = u; keyLink.textContent = `Отримати ключ ${COMPAT_PRESETS[c.preset].name}`; } };
+      const presetSel = el('select', { class: 'uu-ai__msel', 'aria-label': 'Сервіс', onchange: async () => {
+        const pr = COMPAT_PRESETS[presetSel.value];
+        c.preset = presetSel.value;
+        if (pr.base) baseIn.value = c.base = pr.base;
+        if (pr.model) { modelIn.value = c.model = pr.model; st.cfg.models.compat = pr.model; }
+        delete st.cfg.modelLists?.compat; showLink(); await saveCfg(); renderHead();
+      } }, Object.entries(COMPAT_PRESETS).map(([k, pr]) => el('option', { value: k, selected: k === c.preset }, pr.name)));
+      showLink();
+      const save = async () => {
+        c.base = baseIn.value.trim().replace(/\/+$/, '');
+        c.model = st.cfg.models.compat = modelSel.value && modelSel.options.length > 1 ? modelSel.value : modelIn.value.trim();
+        await saveCfg();
+      };
+      baseIn.addEventListener('change', save);
+      modelIn.addEventListener('change', async () => { modelSel.textContent = ''; await save(); renderHead(); });
+      const kb = keyBlock('API-ключ');
+      const saveBtn = kb.nodes[2].firstChild;
+      saveBtn.onclick = async () => { await save(); await check(kb.keyIn.value.trim()); modelIn.value = st.cfg.models.compat || modelIn.value; };
+      add(
+        el('h4', {}, 'Інший API (OpenAI-сумісний)'),
+        el('label', { class: 'uu-ai__muted' }, ['Сервіс: ', presetSel]), keyLink,
+        el('label', { class: 'uu-ai__muted' }, ['Адреса API (base URL):', baseIn]),
+        el('label', { class: 'uu-ai__muted' }, ['Модель:', modelIn]),
+        ...kb.nodes,
+        modelRow, status,
+        el('p', { class: 'uu-ai__muted' }, 'ChatGPT і Claude за ключем — окремими пунктами у списку зверху. Сервер має дозволяти запити з браузера (CORS).'),
+        where
+      );
+      if (hasAuth('compat')) check(st.cfg.keys.compat);
+      return;
+    }
+
+    // Gemini / ChatGPT / Claude за API-ключем
+    const kb = keyBlock(`API-ключ ${info.name}`);
+    add(
       el('h4', {}, `Підключення: ${info.name}`),
       p === 'gemini' ? el('ol', { class: 'uu-ai__steps' }, [
         el('li', {}, ['Натисніть ', el('a', { class: 'uu-ai__btn uu-ai__btn--link', href: info.keyUrl, target: '_blank', rel: 'noopener', onclick: () => {
           // коли людина повернеться з Google — одразу показуємо, що натиснути
-          const back = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', back); pasteBtn.classList.add('uu-ai__pulse'); pasteBtn.textContent = '📋 Ключ скопійовано? Натисніть, щоб вставити'; pasteBtn.scrollIntoView({ block: 'center' }); };
+          const back = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', back); kb.pasteBtn.classList.add('uu-ai__pulse'); kb.pasteBtn.textContent = '📋 Ключ скопійовано? Натисніть, щоб вставити'; kb.pasteBtn.scrollIntoView({ block: 'center' }); };
           document.addEventListener('visibilitychange', back);
-        } }, 'Увійти через Google'), ' — відкриється Google AI Studio з вашим Google-акаунтом (безкоштовно, ключ належить лише вам).']),
+        } }, 'Отримати ключ у Google AI Studio'), ' — безкоштовно, ключ належить лише вам.']),
         el('li', {}, 'Натисніть «Create API key» (Створити ключ) і «Copy».'),
         el('li', {}, 'Поверніться сюди й натисніть «Вставити ключ».')
       ]) : el('p', { class: 'uu-ai__muted' }, ['Отримати ключ (вхід у ваш акаунт): ', el('a', { href: info.keyUrl, target: '_blank', rel: 'noopener' }, info.keyUrl.replace('https://', ''))]),
-      keyIn,
-      pasteBtn,
-
-      el('div', { class: 'uu-ai__row' }, [
-        el('button', { type: 'button', class: 'uu-ai__btn', onclick: check }, 'Зберегти й перевірити'),
-        el('button', { type: 'button', class: 'uu-ai__btn uu-ai__btn--ghost', onclick: async () => { delete st.cfg.keys[p]; await saveCfg(); keyIn.value = ''; status.textContent = 'Ключ видалено.'; renderHead(); } }, 'Видалити ключ')
-      ]),
-      el('label', { class: 'uu-ai__muted' }, ['Модель: ', modelSel]),
+      ...kb.nodes,
+      modelRow,
       status,
-      el('p', { class: 'uu-ai__muted' }, browser.runtime?.id === 'uu-userscript'
-        ? 'Ключ зберігається на цьому пристрої (у пам’яті сайту порталу). Не вставляйте ключ на чужих пристроях.'
-        : 'Ключ зберігається лише в цьому браузері (сховище розширення) і надсилається тільки до обраного ШІ.'),
-      el('p', { class: 'uu-ai__muted' }, 'Інший ШІ — оберіть його у списку зверху й вставте його ключ.')
+      where,
+      el('p', { class: 'uu-ai__muted' }, 'Без ключів: «Gemini · вхід Google» або «OpenRouter» у списку зверху.')
     );
-    if (st.cfg.keys[p]) check();
+    if (st.cfg.keys[p]) check(st.cfg.keys[p]);
   }
 
   async function openHistory() {
@@ -4026,7 +4469,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     ui.panel.hidden = !st.open;
     ui.fab.hidden = st.open && UUH.isMobile();
     document.documentElement.classList.toggle('uu-ai-open', st.open);
-    if (st.open) { render(); setTimeout(() => ui.input.focus(), 50); }
+    if (st.open) { render(); setTimeout(() => ui.input.focus(), 50); if (GOOGLE_CLIENT_ID) gisPreload(); }
   }
 
   UUH.initAI = async () => {
@@ -4034,11 +4477,16 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     if (/\/login\//.test(location.pathname) || /\/mod\/quiz\/(attempt|summary)\.php/.test(location.pathname)) return;
     if ((await S.get('aiEnabled', true)) === false) return;
     await loadCfg();
+    const orBack = await openrouterFinish(); // повернення з openrouter.ai після «Authorize»
+    const openOnce = await S.get('aiOpenOnce', 0);
+    if (openOnce) await S.set('aiOpenOnce', 0);
     st.chat = newChat(st.cfg);
     const last = (await S.get('aiChats', []))[0];
     const reopen = last && last.restore && Date.now() - last.restore < 10 * 60 * 1000;
     if (last && Date.now() - last.updated < 6 * 3600 * 1000) st.chat = last;
     build();
+    if ((orBack || Date.now() - openOnce < 120000) && !reopen) { renderHead(); toggle(); return; }
+    if (st.cfg.provider === 'google' && GOOGLE_CLIENT_ID) gisPreload(); // щоб вікно входу відкривалось одразу по кліку
     if (reopen) {
       delete st.chat.restore; saveChat(); toggle();
       const ask = st.chat.pendingAsk;
