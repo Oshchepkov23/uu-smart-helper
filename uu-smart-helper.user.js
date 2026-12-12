@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UU Smart Helper
 // @namespace    uu-smart-helper
-// @version      1.8.0
+// @version      1.8.1
 // @description  Портал vo.uu.edu.ua: темна тема, «Мої тести», що лишилось зробити, ШІ-помічник, озвучування, захист тестів. Для Safari на iPad/iPhone (застосунок Userscripts) та інших браузерів.
 // @homepageURL  https://github.com/Oshchepkov23/uu-smart-helper
 // @updateURL    https://raw.githubusercontent.com/Oshchepkov23/uu-smart-helper/main/uu-smart-helper.user.js
@@ -18,20 +18,41 @@
 // @grant        GM.info
 // ==/UserScript==
 
-(function () {
+(function uuBoot() {
 'use strict';
 if (window.__uuHelperLoaded) return;
+/* ---------- Автооновлення на iPad (безпека) ----------
+   Якщо нова версія вийшла 4+ дні тому, а скрипт так і не оновили, — замість себе вмикаємо її:
+   незмінну копію за комітом із jsDelivr. Лише там, де немає GM-сховища (Userscripts у режимі сторінки,
+   закладка), тож налаштування ті самі. Tampermonkey оновлюється сам через @updateURL. */
+const AUTO_SELF_BOOKMARK = !!(document.currentScript && /jsdelivr\.net/.test(document.currentScript.src || ''));
+if (!window.__uuAutoNext && typeof GM === 'undefined') {
+  try {
+    const c = JSON.parse(localStorage.getItem('uuh_uuUpdate') || 'null');
+    const ver = (v) => String(v || 0).split('.').map(Number);
+    const newer = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+    if (c && /^[0-9a-f]{40}$/.test(c.sha || '') && newer(c.latest, '1.8.1') && Date.now() - (c.firstSeen || Date.now()) >= 4 * 864e5) {
+      window.__uuAutoNext = { from: '1.8.1', to: c.latest, bookmark: AUTO_SELF_BOOKMARK };
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/gh/Oshchepkov23/uu-smart-helper@' + c.sha + '/uu-smart-helper.user.js';
+      s.onerror = () => { window.__uuAutoNext = { failed: true }; uuBoot(); }; // немає мережі — працюємо як є
+      (document.head || document.documentElement).appendChild(s);
+      return;
+    }
+  } catch (_) {}
+}
 window.__uuHelperLoaded = true;
 // закладка вставляє скрипт із src; менеджер (Userscripts, Tampermonkey) — без нього
-window.__uuBookmarklet = !!(document.currentScript && document.currentScript.src);
+window.__uuBookmarklet = window.__uuAutoNext && window.__uuAutoNext.to ? !!window.__uuAutoNext.bookmark : !!(document.currentScript && document.currentScript.src);
 /* ---- Заміна API розширення для userscript (Safari/iPad через Userscripts, також Tampermonkey) ---- */
 (() => {
   const DEFAULTS = { darkMode: true, cleanMode: true, keepAlive: true, autoRefresh: true, pinnedCourses: [] };
   const listeners = [];
   const gm = typeof GM !== 'undefined' ? GM : null;
   // Закладка підвантажує скрипт з jsDelivr; Userscripts/Tampermonkey вставляють його інакше
-  const viaBookmark = /jsdelivr\.net/.test((document.currentScript && document.currentScript.src) || '');
-  const VERSION = (gm && gm.info && gm.info.script && gm.info.script.version) || '1.8.0';
+  const auto = window.__uuAutoNext && window.__uuAutoNext.to ? window.__uuAutoNext : null; // нову версію ввімкнуло автооновлення
+  const viaBookmark = auto ? !!auto.bookmark : /jsdelivr\.net/.test((document.currentScript && document.currentScript.src) || '');
+  const VERSION = (gm && gm.info && gm.info.script && gm.info.script.version) || '1.8.1';
 
   async function getOne(key) {
     if (gm && gm.getValue) {
@@ -148,7 +169,7 @@ window.__uuBookmarklet = !!(document.currentScript && document.currentScript.src
         const U = globalThis.UUUpdate;
         const current = VERSION;
         if (!U) return { current, available: false };
-        const st = await U.check({ get: getOne, set: setOne }, current, { force: !!msg.force });
+        const st = await U.check({ get: getOne, set: setOne }, current, { force: !!msg.force, withSha: !gm });
         return { ...st, mode: viaBookmark ? 'bookmarklet' : 'userscript', userscriptUrl: U.userscriptUrl, readmeUrl: U.readmeUrl };
       }
       case 'uu:update-start': return { ok: false };
@@ -648,7 +669,19 @@ function uuMain() {
   }
 
   /* store: { get(key) -> Promise<value>, set(key, value) -> Promise } */
-  async function check(store, current, { force = false } = {}) {
+  // коміт, у якому лежить зібраний userscript нової версії (для автооновлення на iPad)
+  async function latestSha() {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/commits?path=uu-smart-helper.user.js&per_page=1`, { cache: 'no-store' });
+      if (!r.ok) return '';
+      const [c] = await r.json();
+      return /^[0-9a-f]{40}$/.test(c?.sha || '') ? c.sha : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function check(store, current, { force = false, withSha = false } = {}) {
     const cached = await store.get(KEY);
     if (!force && cached && Date.now() - cached.checkedAt < EVERY_MS) {
       return { ...cached, current, available: cmpVer(cached.latest, current) > 0 };
@@ -664,6 +697,7 @@ function uuMain() {
       rel = rel || { title: '', items: [], critical: false };
       // firstSeen — коли вперше побачили цю версію (для «оновлення чекає вже N днів»)
       const info = { latest, ...rel, notes: rel.title, firstSeen: same && cached.firstSeen ? cached.firstSeen : Date.now(), checkedAt: Date.now() };
+      if (withSha && cmpVer(latest, current) > 0) info.sha = (same && cached.sha) || await latestSha();
       await store.set(KEY, info);
       return { ...info, current, available: cmpVer(latest, current) > 0 };
     } catch (e) {
@@ -3183,7 +3217,7 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   const UUH = window.UUH;
   const ORIGIN = 'https://vo.uu.edu.ua';
   const MAX_TOOL_STEPS = 10;
-  const UU_VERSION = '1.8.0'.startsWith('__') ? (browser.runtime.getManifest?.().version || '') : '1.8.0';
+  const UU_VERSION = '1.8.1'.startsWith('__') ? (browser.runtime.getManifest?.().version || '') : '1.8.1';
   const MAX_TEXT = 40000;
   const MAX_FILE = 15 * 1048576;
 
@@ -4589,13 +4623,17 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
   // Windows: через 4 дні оновлення встановлюється само (Планувальник завдань) — чесно попереджаємо
   const AUTO_DAYS = 4;
   function autoNote(st, waited) {
-    if (st.mode !== 'windows') return null;
+    if (st.autoOn) return h('p', { class: 'uu-upd2__auto' }, `🔒 Версія ${st.latest} уже працює — її ввімкнуло автооновлення. Оновіть сам скрипт, щоб вона завантажувалась одразу.`);
+    if (!['windows', 'userscript', 'bookmarklet'].includes(st.mode)) return null;
     const left = AUTO_DAYS - waited;
+    const win = st.mode === 'windows';
     return h('p', { class: 'uu-upd2__auto' }, [
       h('span', { 'aria-hidden': 'true', text: '🔒 ' }),
       left >= 1
-        ? `Якщо не оновити, через ${left} ${plural(left)} оновлення встановиться автоматично — заради безпеки.`
-        : 'Оновлення чекає понад 4 дні — найближчим часом воно встановиться автоматично заради безпеки.'
+        ? (win ? `Якщо не оновити, через ${left} ${plural(left)} оновлення встановиться автоматично — заради безпеки.`
+          : `Якщо не оновити, через ${left} ${plural(left)} нова версія вмикатиметься автоматично — заради безпеки.`)
+        : (win ? 'Оновлення чекає понад 4 дні — найближчим часом воно встановиться автоматично заради безпеки.'
+          : 'Оновлення чекає понад 4 дні — з наступного відкриття сторінки нова версія ввімкнеться автоматично.')
     ]);
   }
 
@@ -4728,6 +4766,19 @@ window.__UU_WEBTTS__ = window.__UU_WEBTTS__ || {"base": "https://cdn.jsdelivr.ne
     }
     if (saved.uuLastVersion !== st.current) await store.set({ uuLastVersion: st.current });
     if (saved.uuUpdatedTo) store.remove('uuUpdatedTo');
+
+    // iPad: нову версію ввімкнуло автооновлення, але сам скрипт у Userscripts ще старий
+    const auto = window.__uuAutoNext && window.__uuAutoNext.to ? window.__uuAutoNext : null;
+    if (auto && cmp(auto.to, auto.from) > 0) {
+      const st2 = { ...st, available: true, current: auto.from, latest: st.current, firstSeen: 0, autoOn: true };
+      chip(st2, () => offerCard(st2));
+      const shown = (await store.get('uuAutoToast')).uuAutoToast || 0;
+      if (Date.now() - shown > DAY) {
+        UUH.toast?.(`🔒 Увімкнено нову версію ${st.current} автоматично (безпека). Оновіть скрипт, щоб сторінки відкривались швидше.`, 'info', 8000);
+        store.set({ uuAutoToast: Date.now() });
+      }
+      return;
+    }
 
     if (!st.available || st.busy) return;
     const open = () => offerCard(st);
