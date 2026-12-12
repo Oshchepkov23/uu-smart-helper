@@ -4,7 +4,8 @@
   const listeners = [];
   const gm = typeof GM !== 'undefined' ? GM : null;
   // Закладка підвантажує скрипт з jsDelivr; Userscripts/Tampermonkey вставляють його інакше
-  const viaBookmark = /jsdelivr\.net/.test((document.currentScript && document.currentScript.src) || '');
+  const auto = window.__uuAutoNext && window.__uuAutoNext.to ? window.__uuAutoNext : null; // нову версію ввімкнуло автооновлення
+  const viaBookmark = auto ? !!auto.bookmark : /jsdelivr\.net/.test((document.currentScript && document.currentScript.src) || '');
   const VERSION = (gm && gm.info && gm.info.script && gm.info.script.version) || '__UU_VERSION__';
 
   async function getOne(key) {
@@ -122,7 +123,7 @@
         const U = globalThis.UUUpdate;
         const current = VERSION;
         if (!U) return { current, available: false };
-        const st = await U.check({ get: getOne, set: setOne }, current, { force: !!msg.force });
+        const st = await U.check({ get: getOne, set: setOne }, current, { force: !!msg.force, withSha: !gm });
         return { ...st, mode: viaBookmark ? 'bookmarklet' : 'userscript', userscriptUrl: U.userscriptUrl, readmeUrl: U.readmeUrl };
       }
       case 'uu:update-start': return { ok: false };

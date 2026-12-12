@@ -46,7 +46,19 @@
   }
 
   /* store: { get(key) -> Promise<value>, set(key, value) -> Promise } */
-  async function check(store, current, { force = false } = {}) {
+  // коміт, у якому лежить зібраний userscript нової версії (для автооновлення на iPad)
+  async function latestSha() {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/commits?path=uu-smart-helper.user.js&per_page=1`, { cache: 'no-store' });
+      if (!r.ok) return '';
+      const [c] = await r.json();
+      return /^[0-9a-f]{40}$/.test(c?.sha || '') ? c.sha : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function check(store, current, { force = false, withSha = false } = {}) {
     const cached = await store.get(KEY);
     if (!force && cached && Date.now() - cached.checkedAt < EVERY_MS) {
       return { ...cached, current, available: cmpVer(cached.latest, current) > 0 };
@@ -62,6 +74,7 @@
       rel = rel || { title: '', items: [], critical: false };
       // firstSeen — коли вперше побачили цю версію (для «оновлення чекає вже N днів»)
       const info = { latest, ...rel, notes: rel.title, firstSeen: same && cached.firstSeen ? cached.firstSeen : Date.now(), checkedAt: Date.now() };
+      if (withSha && cmpVer(latest, current) > 0) info.sha = (same && cached.sha) || await latestSha();
       await store.set(KEY, info);
       return { ...info, current, available: cmpVer(latest, current) > 0 };
     } catch (e) {

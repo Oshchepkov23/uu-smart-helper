@@ -30,12 +30,32 @@ out=f'''// ==UserScript==
 // @grant        GM.info
 // ==/UserScript==
 
-(function () {{
+(function uuBoot() {{
 'use strict';
 if (window.__uuHelperLoaded) return;
+/* ---------- Автооновлення на iPad (безпека) ----------
+   Якщо нова версія вийшла 4+ дні тому, а скрипт так і не оновили, — замість себе вмикаємо її:
+   незмінну копію за комітом із jsDelivr. Лише там, де немає GM-сховища (Userscripts у режимі сторінки,
+   закладка), тож налаштування ті самі. Tampermonkey оновлюється сам через @updateURL. */
+const AUTO_SELF_BOOKMARK = !!(document.currentScript && /jsdelivr\\.net/.test(document.currentScript.src || ''));
+if (!window.__uuAutoNext && typeof GM === 'undefined') {{
+  try {{
+    const c = JSON.parse(localStorage.getItem('uuh_uuUpdate') || 'null');
+    const ver = (v) => String(v || 0).split('.').map(Number);
+    const newer = (a, b) => {{ const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) {{ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }} return false; }};
+    if (c && /^[0-9a-f]{{40}}$/.test(c.sha || '') && newer(c.latest, '__UU_VERSION__') && Date.now() - (c.firstSeen || Date.now()) >= 4 * 864e5) {{
+      window.__uuAutoNext = {{ from: '__UU_VERSION__', to: c.latest, bookmark: AUTO_SELF_BOOKMARK }};
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/gh/Oshchepkov23/uu-smart-helper@' + c.sha + '/uu-smart-helper.user.js';
+      s.onerror = () => {{ window.__uuAutoNext = {{ failed: true }}; uuBoot(); }}; // немає мережі — працюємо як є
+      (document.head || document.documentElement).appendChild(s);
+      return;
+    }}
+  }} catch (_) {{}}
+}}
 window.__uuHelperLoaded = true;
 // закладка вставляє скрипт із src; менеджер (Userscripts, Tampermonkey) — без нього
-window.__uuBookmarklet = !!(document.currentScript && document.currentScript.src);
+window.__uuBookmarklet = window.__uuAutoNext && window.__uuAutoNext.to ? !!window.__uuAutoNext.bookmark : !!(document.currentScript && document.currentScript.src);
 {rd(US/'shim.js')}
 
 /* ---------- Поза порталом (інші сайти університету або сторінка, куди перейшли з порталу):

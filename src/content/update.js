@@ -72,13 +72,17 @@
   // Windows: через 4 дні оновлення встановлюється само (Планувальник завдань) — чесно попереджаємо
   const AUTO_DAYS = 4;
   function autoNote(st, waited) {
-    if (st.mode !== 'windows') return null;
+    if (st.autoOn) return h('p', { class: 'uu-upd2__auto' }, `🔒 Версія ${st.latest} уже працює — її ввімкнуло автооновлення. Оновіть сам скрипт, щоб вона завантажувалась одразу.`);
+    if (!['windows', 'userscript', 'bookmarklet'].includes(st.mode)) return null;
     const left = AUTO_DAYS - waited;
+    const win = st.mode === 'windows';
     return h('p', { class: 'uu-upd2__auto' }, [
       h('span', { 'aria-hidden': 'true', text: '🔒 ' }),
       left >= 1
-        ? `Якщо не оновити, через ${left} ${plural(left)} оновлення встановиться автоматично — заради безпеки.`
-        : 'Оновлення чекає понад 4 дні — найближчим часом воно встановиться автоматично заради безпеки.'
+        ? (win ? `Якщо не оновити, через ${left} ${plural(left)} оновлення встановиться автоматично — заради безпеки.`
+          : `Якщо не оновити, через ${left} ${plural(left)} нова версія вмикатиметься автоматично — заради безпеки.`)
+        : (win ? 'Оновлення чекає понад 4 дні — найближчим часом воно встановиться автоматично заради безпеки.'
+          : 'Оновлення чекає понад 4 дні — з наступного відкриття сторінки нова версія ввімкнеться автоматично.')
     ]);
   }
 
@@ -211,6 +215,19 @@
     }
     if (saved.uuLastVersion !== st.current) await store.set({ uuLastVersion: st.current });
     if (saved.uuUpdatedTo) store.remove('uuUpdatedTo');
+
+    // iPad: нову версію ввімкнуло автооновлення, але сам скрипт у Userscripts ще старий
+    const auto = window.__uuAutoNext && window.__uuAutoNext.to ? window.__uuAutoNext : null;
+    if (auto && cmp(auto.to, auto.from) > 0) {
+      const st2 = { ...st, available: true, current: auto.from, latest: st.current, firstSeen: 0, autoOn: true };
+      chip(st2, () => offerCard(st2));
+      const shown = (await store.get('uuAutoToast')).uuAutoToast || 0;
+      if (Date.now() - shown > DAY) {
+        UUH.toast?.(`🔒 Увімкнено нову версію ${st.current} автоматично (безпека). Оновіть скрипт, щоб сторінки відкривались швидше.`, 'info', 8000);
+        store.set({ uuAutoToast: Date.now() });
+      }
+      return;
+    }
 
     if (!st.available || st.busy) return;
     const open = () => offerCard(st);
